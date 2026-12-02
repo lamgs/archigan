@@ -13,3 +13,9 @@ test-results/
 playwright-report/
 __pycache__/
 *.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
+training/runs/
+*.pt
+*.pth

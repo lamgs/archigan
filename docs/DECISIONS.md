@@ -138,3 +138,15 @@ First real Tripo output was not architectural (vernacular/storybook buildings fo
 **Status:** accepted, 2026-10-31 (owner decision: "do not delete them, just move them to a legacy folder")
 
 `binvox_rw.py`, `main.py`, `model.py`, `params.py`, `tester.py`, `trainer.py`, `utils.py`, `pytorch_gan.ipynb` and `results/` moved with `git mv` into `legacy/` (history preserved, nothing deleted or edited; the modules import each other by bare name, so they still work when run from `legacy/`). They remain historical reference only and are not wired into the product (AGENTS.md). Product texture decision recorded the same day: form matters more than texture, so Tripo keeps `texture:false, pbr:false`.
+
+## ADR-022 — Restore training as an isolated research package
+
+**Status:** accepted by the owner, 2026-12-01 ("bring back the actual model training element")
+
+Real model training is restored under `training/` without changing Sift's browser-runtime boundary. The package is a modern reimplementation of the 32³ voxel DCGAN rather than a modification of the provenance files under `legacy/`. It accepts user-supplied open voxel formats, includes license-neutral synthetic primitives for smoke testing, writes self-describing checkpoints, resumes optimizers, and exports generated occupancy grids. It does not collect data, bundle the unavailable proprietary dataset, send data to a service, or claim compatibility with unrelated open-weight checkpoints. Sift remains fully usable without Python or PyTorch. A future open-weight model must receive its own model-specific adapter and license/hardware review.
+
+## ADR-023 — Evaluate editable building definitions for ArchiGAN
+
+**Status:** research prototype, 2026-12-01
+
+Post-train ArchiGAN from an open-weight vision-language checkpoint to generate typed architectural components and preserve design intent through edits. Sift is the eventual consumer of the model. The pilot compiles rectangular components to solid cells and checks requested dimensions and revision scope. Curved profiles and NURBS export need a later geometry backend. The research contract is versioned independently of Sift's persisted `BuildingSpec`. Stock Qwen and Gemma results will inform base-model selection.

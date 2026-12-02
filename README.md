@@ -80,13 +80,13 @@ Sift deploys to Vercel as a standard Next.js app (`vercel.json` pins the framewo
 
 ## Independence and provenance
 
-Sift is an independent project. It is **inspired by** the spatial node-workflow idea of tools like xFigura but is not affiliated with, endorsed by, or built from xFigura or Tripo, and it uses no proprietary data. The repository began as a PyTorch voxel 3D-GAN research prototype ("ArchiGAN"); those Python files are preserved below for provenance only and are not used by, or required for, the product. No models are trained and no training data is collected.
+Sift is an independent project. It is **inspired by** the spatial node-workflow idea of tools like xFigura but is not affiliated with, endorsed by, or built from xFigura or Tripo, and it uses no proprietary data. The repository began as a PyTorch voxel 3D-GAN research prototype ("ArchiGAN"). The web product does not train models or collect training data. An opt-in, local research package now restores real voxel-GAN training under [`training/`](./training); it is not used by or required for Sift.
 
 Project coordination for contributors and AI agents lives in [`AGENTS.md`](./AGENTS.md), with current state in [`docs/STATUS.md`](./docs/STATUS.md) and acceptance criteria in [`docs/TASKS.md`](./docs/TASKS.md).
 
 ## Legacy research prototype
 
-The original repository was a PyTorch implementation of an early voxel 3D-GAN. Its Python files, notebook, and sample results are preserved in [`legacy/`](./legacy) for provenance but are not dependencies of Sift, require old tooling and proprietary data, and are not part of the supported product.
+The original repository was a PyTorch implementation of an early voxel 3D-GAN. Its Python files, notebook, and sample results are preserved unchanged in [`legacy/`](./legacy) for provenance; they require old tooling and the original unavailable data. Use the supported [`training/`](./training) package for a modern model, open voxel formats, checkpoint/resume, deterministic smoke data, and sampling.
 
 <details>
 <summary>Original ArchiGAN notes</summary>

@@ -2,6 +2,10 @@
 
 This plan is the shared execution sequence for Codex and Claude Code. Read `PRODUCT_REQUIREMENTS.md` for product scope, `STATUS.md` for the current truth, and `TASKS.md` for checkbox-level acceptance criteria.
 
+## Isolated research track — restored ArchiGAN training
+
+ArchiGAN research lives under `training/`. R1 preserves the restored 32³ voxel trainer as a historical baseline. R2 builds an offline benchmark for editable building definitions and evaluates pretrained text-and-image models. R3 post-trains the selected model against new architectural examples and compares the result to stock checkpoints. Corpus acquisition runs separately and contributes versioned, rights-reviewed snapshots. Sift integration follows model validation.
+
 Status labels are intentionally strict: **complete** means the milestone exit gate passed; **partial** means useful implementation exists but required acceptance remains.
 
 ## Phase 0 — Repository and shared foundation

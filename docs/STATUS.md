@@ -1,8 +1,8 @@
 # Current status
 
-**Updated:** 2026-10-09 (ADR-019: bloat removal)  
-**Branch:** `claude/intelligent-ritchie-3zzcsl` (based on `claude/determined-sagan-v8sy6v`) (work after merged PR #1; see git for clean/dirty state)  
-**Milestone:** All P0 tasks implemented; **P0 gate review completed — PASS with documented exceptions** (below)  
+**Updated:** 2026-12-01 (expanded editable ArchiGAN benchmark)
+**Research branch:** `archigan/editable-research`
+**Milestone:** All P0 tasks implemented; **P0 gate review completed — PASS with documented exceptions** (below)
 **Overall:** Complete local-first MVP candidate. **By owner decision (2026-10-09), exceptions E1–E4 remain OUTSTANDING and the MVP is NOT declared complete.** Do not mark it complete, and do not start P1 work, until the owner says otherwise.
 
 ## P0 gate review (2026-10-09, commit `a76ad35`)
@@ -51,6 +51,10 @@ Record anything that stops or limits work here (with the date and what would unb
 
 ## Working now
 
+- **Editable ArchiGAN research.** `training/editable/` validates and compiles rectangular masses, repeated bays, and courtyard voids. Nine holdout cases include two image references and three prompts that permit multiple compliant layouts. The grader measures requested dimensions, geometric constraints, edit preservation, and distinct passing cell layouts across repeated runs. Stock model scores are pending. Hugging Face and ModelScope access returned CONNECT 403, a restricted egress change was not confirmed, and there are no staged checkpoints or visible GPUs here.
+
+- **ArchiGAN research training (separate from Sift).** `training/` contains a modern 32³ voxel DCGAN, `.npy`/`.npz`/`.mat` dataset validation, deterministic synthetic buildings, stable logits-based GAN losses, checkpoint/resume, fixed-latent samples, a sampling CLI, packaging, and tests. It is not imported by the Next.js app and does not bundle or collect training data (ADR-022).
+
 - **Contracts and migration.** Canonical v2 schemas (`BuildingSpec`, `Artifact`, `GenerationJob`, `DesignNode`/ports, `DesignRevision`, `SiftProjectV2`), graph connection/cycle validation, lossless v1→v2 migration. Storage writes v2 (`projects-v2`), reads legacy `projects-v1` read-only, preserves unreadable records, saves in one atomic transaction. v1 types and `legacy-fixtures.ts` exist only for migration and its tests.
 - **Geometry.** `computeLayout(BuildingSpec)` (rectangle/circle footprints, podium/tower volumes, offsets, twist, taper, setbacks, roof, glazing, clamping warnings) rendered by `three-building.ts`; `deriveBuildingSpec` maps prompts to five typologies. Preview, GLB export and the massing node all use `BuildingSpec`.
 - **Studio.** Dashboard (new/open/rename/delete, samples open as editable copies, autosave badge); typed executable canvas (prompt/generation/variation/model/render nodes, validated wiring, Run creates an immutable artifact + job + revision, stale detection, persisted viewport); contextual inspector with validated geometry edits that always create a new artifact/revision; non-destructive branching with labelled lanes and "Use this version"; graph-level undo/redo (ADR-013).
@@ -74,8 +78,13 @@ Record anything that stops or limits work here (with the date and what would unb
 - E2E runs only in Chromium on software rendering (SwiftShader); no Firefox/WebKit/mobile or real-GPU coverage; no CI workflow is committed (it would need workflow-scope push permission).
 - The Vercel deployment is access-protected and has not been smoke-tested behind protection from this session.
 - The legacy Python/PyTorch prototype (`*.py`, `pytorch_gan.ipynb`, `results/`) now lives in `legacy/` (moved 2026-10-31 by owner decision; nothing deleted).
+- The restored research trainer is unconditional and fixed at 32³ occupancy grids. It is not yet parameter- or text-conditioned, is not connected to Sift, and cannot consume unrelated open-weight checkpoints. A CPU-only one-epoch synthetic training/checkpoint/sampling smoke run passed on 2026-12-01; useful model quality still requires an appropriately licensed real dataset and substantially longer GPU training.
 
 ## Verification
+
+Editable benchmark (2026-12-01): five Node tests, strict standalone type-check, lint, offline preparation, two 512×512 plan rasterizations, and Python compilation passed. The authored answers exercise the grader. Live checkpoint inference and tuning remain unverified. No application flows changed.
+
+Training research (2026-12-01): Python compile/TOML checks; 6/6 pytest tests; CPU one-epoch synthetic training completed; the saved checkpoint reloaded and generated two `[1, 32, 32, 32]` voxel samples. Existing-product regression checks also pass: 258 Vitest tests, lint, and the production build. PyTorch was installed only in ignored `training/.venv`; smoke outputs are ignored under `training/runs/`. E2E was not run because no browser runtime, persistence, viewer, or provider flow changed.
 
 Last full run (2026-10-09, fresh clone of the pushed branch after the reference-style redesign): `npm ci` → eslint `--max-warnings=0` clean → `tsc --noEmit` clean → `vitest run` 22 files / 252 tests → production build → 33 Playwright tests → `npm audit` 0 vulnerabilities. All hosted behavior is mocked; Tripo remains unverified live.
 

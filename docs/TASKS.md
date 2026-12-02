@@ -43,5 +43,12 @@ Status legend: `[x]` complete, `[ ]` incomplete. P0 is required for the master-b
 
 ## Explicitly deferred
 
-Video, general image-generation/editing, training/data collection, BIM/full CAD, structural analysis, Rhino/Revit/Grasshopper plugins, multiplayer, payments, and model marketplaces remain out of scope while any P0 item is open.
+Video, general image-generation/editing, in-product training/data collection, BIM/full CAD, structural analysis, Rhino/Revit/Grasshopper plugins, multiplayer, payments, and model marketplaces remain out of scope while any P0 item is open.
+
+## Research track (separate from Sift product scope)
+
+- [x] **R1 Restore actual ArchiGAN training.** The isolated 32³ voxel trainer completed CPU smoke verification. Retain it as the historical baseline.
+- [ ] **R2 Editable architecture benchmark.** Validate text and image generation and preservation during revisions. The nine-case holdout, including two plan inputs and three briefs with multiple valid layouts, and local inference runner are implemented in `training/editable/`. Stock checkpoint scores are pending.
+- [ ] **R3 Post-train an open-weight vision-language model.** Compare stock Qwen and Gemma against the same holdout, tune the selected model using separate architect-authored examples, and report the before/after scores.
+- [ ] **R4 Architectural precedent corpus.** Review candidate sources and asset rights, then annotate editable components for a versioned snapshot with project-level splits.
 

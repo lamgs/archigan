@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "archigan-training"
+version = "0.1.0"
+description = "Modern, reproducible training pipeline for the ArchiGAN voxel DCGAN"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26",
+  "scipy>=1.11",
+  "torch>=2.4",
+]
+
+[project.optional-dependencies]
+logging = ["tensorboard>=2.17"]
+dev = ["pytest>=8.3"]
+
+[project.scripts]
+archigan-train = "archigan.train:main"
+archigan-sample = "archigan.sample:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

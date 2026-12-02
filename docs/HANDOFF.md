@@ -2,6 +2,28 @@
 
 Append newest entries first. Keep facts in `STATUS.md`; use this log for what changed and what the next agent should do.
 
+## 2026-12-01 — Codex — expanded editable holdout
+
+- Expanded to nine cases with two image inputs and three briefs that grade geometric constraints across multiple possible layouts. Added seeded model sampling and counting of distinct passing cell layouts.
+- Checks: five Node tests, six Python trainer tests, standalone TypeScript, lint, Python compilation, prompt preparation, and rasterization of both reference plans.
+- Risk and next step: checkpoint inference is still pending. Cloud's restricted egress request was not confirmed. Stage Qwen and Gemma with their processors on a GPU machine, run both on the same holdout, and review distinct proposals before selecting a LoRA candidate.
+
+## 2026-12-01 — Codex — editable ArchiGAN benchmark pilot
+
+- Added an isolated, versioned building definition and compiler for rectangular masses, repeated bays, and courtyard voids. Authored civic forum, courtyard revision, market hall, and image-guided terraced library cases. Added prompt preparation, local checkpoint inference, and scoring.
+- Checks passed: three research tests, strict standalone TypeScript, repository lint, Python compilation and dependency imports, SVG rasterization, and grading all four authored answers. Application test and build reruns were unnecessary for this isolated research change.
+- Risks: four exact-field cases are a smoke benchmark. Expand the holdout and add architectural diversity and image-adherence review before choosing a model. The benchmark has no curved geometry or Rhino export yet.
+- Next: stage Qwen and Gemma with their processors in an authorized GPU environment and run the stock comparison. Both model hubs returned CONNECT 403 from this Cloud instance. Keep tuning examples separate from the benchmark and advance the precedent corpus under R4.
+
+## 2026-12-01 — Codex — restored isolated ArchiGAN training
+
+- Added `training/`, a packaged PyTorch reimplementation of the original 32³ voxel DCGAN with stable discriminator logits/BCE loss, DCGAN initialization, a discriminator-accuracy update guard, deterministic seeding, checkpoint/resume (model + optimizers + configs), fixed-latent epoch samples, and a checkpoint sampling CLI.
+- Replaced the old hard-coded Windows/proprietary-data assumption with recursive `.npy`, `.npz`, and `.mat` loading, strict shape/finite-value validation, legacy 30³ padding, and deterministic synthetic building primitives for smoke tests. The historical `legacy/` files remain untouched.
+- Kept the trainer outside the Sift runtime and documented the distinction between training this GAN from scratch and post-training a model-specific open-weight foundation model. Updated AGENTS, README, Tasks, Implementation Plan, Status, and ADR-022 accordingly.
+- Checks: Python compile/TOML checks passed; 6/6 pytest tests passed; a CPU one-epoch synthetic run trained both networks, saved a checkpoint and fixed-latent samples, then the sampling CLI reloaded that checkpoint and generated two `[1, 32, 32, 32]` voxel grids. Existing-product regression checks passed: 258 Vitest tests, lint, and production build. E2E was not run because no browser runtime, persistence, viewer, or provider flow changed. PyTorch and outputs live only in ignored `training/.venv` and `training/runs`.
+- Open risks: unconditional 32³ voxels are coarse; no dataset/license manifest or quantitative model-quality evaluation exists yet; no Sift import/conditioning; open-weight fine-tuning requires selecting a concrete model and hardware budget.
+- Next: design R2 around architectural parameter conditioning, a licensed dataset manifest, train/validation splits, and quantitative occupancy/shape metrics; select an external open-weight model only if the owner prefers that path over evolving this DCGAN.
+
 ## 2026-10-31 — Claude — legacy files moved to `legacy/`
 
 - Moved the legacy PyTorch prototype (`*.py`, notebook, `results/`) into `legacy/` with `git mv` (ADR-021); updated README, AGENTS.md and STATUS paths. Nothing deleted or edited. Owner: form over texture, so Tripo stays untextured.
