@@ -66,8 +66,8 @@ export function computeLayout(spec: BuildingSpec): Layout {
         y: level * spec.floorHeight,
         z: volume.offsetZ,
         height: spec.floorHeight * FLOOR_FILL,
-        // rotationDegrees is the total twist from the first to the last floor of the volume.
-        rotationY: (volume.rotationDegrees * progress * Math.PI) / 180,
+        // The heading turns the whole volume; twist accumulates from its first floor to its last.
+        rotationY: (((volume.headingDegrees ?? 0) + volume.rotationDegrees * progress) * Math.PI) / 180,
         materialId: volume.materialId,
         glazing,
       };

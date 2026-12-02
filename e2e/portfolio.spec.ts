@@ -4,10 +4,11 @@ import { EVIDENCE, caption, fitView, openSavedProject, savedBadge, selectNode, w
 
 const card = (page: Page, name: string) => page.locator(".project-card", { hasText: name }).locator(".project-card__open");
 
-test("the featured Terraced Tower Study opens as a complete board and renders itself", async ({ page }) => {
+test("the featured Interlace Study opens as a complete board and renders itself", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/");
   await page.locator(".dashboard__featured").click();
+  await expect(page.getByRole("textbox", { name: "Project name" })).toHaveValue("Interlace Study");
   await expect(page.locator(".react-flow__node")).toHaveCount(7); // prompt, generation, two variations, two models, render
   await expect(page.locator(".react-flow__edge")).toHaveCount(6);
   await expect(page.locator(".node-label")).toHaveText([" · Branch A", " · Branch B"]);
@@ -15,6 +16,20 @@ test("the featured Terraced Tower Study opens as a complete board and renders it
 
   // The render node renders itself on open from the current geometry code.
   await expect(page.locator('article[aria-label="Render node"] .status')).toHaveText("Ready", { timeout: 30_000 });
+  await expect(page.getByRole("img", { name: "Saved architectural render" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Axonometric massing thumbnail" })).toHaveCount(5);
+  await expect(page.getByRole("complementary", { name: "Node inspector" })).toHaveCount(0);
+  const previewToggle = page.getByRole("button", { name: "3D preview", exact: true });
+  await previewToggle.click();
+  await expect(page.getByRole("complementary", { name: "3D study preview" })).toHaveCount(0);
+  await previewToggle.click();
+  await expect(page.locator(".preview-panel__caption")).toBeVisible();
+  for (const kind of ["Variation", "Model"]) {
+    const branches = page.getByRole("article", { name: `${kind} node` });
+    const upper = (await branches.first().boundingBox())!;
+    const lower = (await branches.last().boundingBox())!;
+    expect(upper.y + upper.height, `${kind} branch cards have separate space`).toBeLessThan(lower.y);
+  }
   await selectNode(page, "Render");
   await expect(page.locator(".render-preview")).toBeVisible();
   expect(await page.locator(".render-preview").evaluate(async (img: HTMLImageElement) => { await img.decode(); return [img.naturalWidth, img.naturalHeight]; })).toEqual([1600, 900]);
@@ -24,11 +39,13 @@ test("the featured Terraced Tower Study opens as a complete board and renders it
   await selectNode(page, "Model", 1); const b = await caption(page);
   expect(a).not.toBe(b);
   await selectNode(page, "Variation", 0);
-  await expect(page.locator(".versions li").last()).toContainText("brick facade");
+  await expect(page.locator(".versions li").last()).toContainText("23 m clear courts");
   await selectNode(page, "Variation", 1);
-  await expect(page.locator(".versions li").last()).toContainText(/setback.*taper/);
+  await expect(page.locator(".versions li").last()).toContainText(/west-upper: headingDegrees.*floorCount/);
+  await page.getByRole("combobox", { name: "Edit", exact: true }).selectOption("west-upper");
+  await expect(page.getByRole("spinbutton", { name: "Orientation (°)", exact: true })).toHaveValue("80");
   await selectNode(page, "Generation");
-  await page.screenshot({ path: `${EVIDENCE}/21-terraced-tower-study.png` });
+  await page.screenshot({ path: `${EVIDENCE}/21-interlace-study.png` });
 
   await savedBadge(page); // opening + rendering autosaved the copy
   await page.reload();
@@ -40,8 +57,8 @@ test("the featured Terraced Tower Study opens as a complete board and renders it
 
   // The bundled sample is never modified; opening it again makes another copy.
   await page.locator(".brand").click();
-  await card(page, "Terraced Tower Study").last().click();
-  await expect(page.locator('input[aria-label="Project name"]')).toHaveValue("Terraced Tower Study 2");
+  await card(page, "Interlace Study").last().click();
+  await expect(page.locator('input[aria-label="Project name"]')).toHaveValue("Interlace Study 2");
   expect(errors).toEqual([]);
 });
 
@@ -51,8 +68,8 @@ test("the sample set covers three structurally distinct typologies", async ({ pa
   await page.locator(".dashboard__featured").click();
   await expect(page.locator(".preview-panel__caption")).toBeVisible();
   await expect(page.locator('article[aria-label="Render node"] .status')).toHaveText("Ready", { timeout: 40_000 }); // let the sample finish rendering before navigating
-  const terraced = await caption(page);
-  expect(terraced).toMatch(/2 volumes/i);
+  const interlace = await caption(page);
+  expect(interlace).toMatch(/7 volumes/i);
 
   await page.locator(".brand").click();
   await card(page, "Twin Towers on a Shared Podium").click();
@@ -64,7 +81,7 @@ test("the sample set covers three structurally distinct typologies", async ({ pa
   await expect(page.locator(".preview-panel__caption")).toContainText("⌀"); // circular footprint
   const cylinder = await caption(page);
 
-  expect(new Set([terraced, twin, cylinder]).size).toBe(3);
+  expect(new Set([interlace, twin, cylinder]).size).toBe(3);
   await page.screenshot({ path: `${EVIDENCE}/22-cylindrical-residence.png` });
   expect(errors).toEqual([]);
 });
@@ -105,6 +122,6 @@ test("switching projects while a render is in flight never leaks into the other 
     const db: IDBDatabase = await new Promise((resolve) => { const request = indexedDB.open("sift-projects"); request.onsuccess = () => resolve(request.result); });
     const projects: any[] = await new Promise((resolve) => { const request = db.transaction("projects").objectStore("projects").get("projects-v2"); request.onsuccess = () => resolve(request.result ?? []); });
     return projects.filter((p) => Object.values<any>(p.artifacts).some((a) => a.kind === "render-png")).map((p) => p.name);
-  }), { timeout: 40_000 }).toEqual(["Terraced Tower Study"]);
+  }), { timeout: 40_000 }).toEqual(["Interlace Study"]);
   expect(errors).toEqual([]);
 });

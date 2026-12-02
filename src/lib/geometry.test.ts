@@ -34,6 +34,13 @@ describe("computeLayout", () => {
     expect(slabs[9].rotationY).toBeCloseTo(Math.PI / 2);
     expect(slabs[4]).toMatchObject({ x: 5, z: -3, shape: { type: "circle", radius: 10 } });
   });
+  it("turns an entire rectangular volume independently of floor-to-floor twist", () => {
+    const turned = base({ headingDegrees: 90 });
+    expect(floors(turned).every((slab) => slab.rotationY === Math.PI / 2)).toBe(true);
+    expect(computeLayout(turned).bounds.max[0]).toBeCloseTo(10);
+    expect(computeLayout(turned).bounds.max[2]).toBeCloseTo(15);
+    expect(floors(base({ headingDegrees: 90, rotationDegrees: 30 })).at(-1)?.rotationY).toBeCloseTo(2 * Math.PI / 3);
+  });
   it("clamps and warns when setbacks would invert a volume", () => {
     const layout = computeLayout(base({ setbackEvery: 1, setbackAmount: 10 }));
     expect(layout.warnings[0]).toMatch(/clamped/);
@@ -82,6 +89,36 @@ describe("typologies", () => {
   it("derives a valid spec for every bundled sample brief", async () => {
     const { legacySamples: sampleProjects } = await import("./legacy-fixtures");
     sampleProjects.forEach((s) => expect(buildingSpecSchema.safeParse(deriveBuildingSpec(s.prompt, s.refinement)).success).toBe(true));
+  });
+});
+
+describe("cross-stacked housing", () => {
+  it("builds supported crossings around two unobstructed courtyards", () => {
+    const slabs = floors(deriveBuildingSpec("Cross-stacked housing bars around open courtyards"));
+    const contains = (slab: (typeof slabs)[number], x: number, z: number) => {
+      if (slab.shape.type !== "rectangle") return false;
+      const sideX = slab.rotationY === 0 ? slab.shape.width : slab.shape.depth;
+      const sideZ = slab.rotationY === 0 ? slab.shape.depth : slab.shape.width;
+      return Math.abs(x - slab.x) < sideX / 2 && Math.abs(z - slab.z) < sideZ / 2;
+    };
+    expect(slabs).toHaveLength(21);
+    for (const courtX of [-14.5, 14.5]) {
+      expect(slabs.some((slab) => contains(slab, courtX, 0))).toBe(false);
+    }
+    for (const x of [-29, 29]) {
+      for (const z of [-18.85, 18.85]) {
+        expect(slabs.filter((slab) => contains(slab, x, z))).toHaveLength(9);
+      }
+    }
+  });
+
+  it("changes storeys, dimensions and court clearances through a new brief or refinement", () => {
+    const spec = deriveBuildingSpec("Interlaced housing bars, 4 floors per bar, 120 m long bars and 15 m deep bars with 12 m clear courts", "24 m clear courts");
+    expect(spec.footprint).toEqual({ type: "rectangle", width: 120, depth: 15 });
+    expect(spec.volumes.map((v) => v.startFloor)).toEqual([0, 0, 0, 4, 4, 8, 8]);
+    expect(spec.volumes.map((v) => v.floorCount)).toEqual(Array(7).fill(4));
+    expect(spec.volumes.find((v) => v.id === "east-base")?.offsetX).toBe(39);
+    expect(buildingSpecSchema.safeParse(deriveBuildingSpec("Interlace with 999 floors per bar and 999 m clear courts")).success).toBe(true);
   });
 });
 

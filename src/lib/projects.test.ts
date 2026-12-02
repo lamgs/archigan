@@ -25,10 +25,11 @@ describe("project helpers", () => {
     expect(blank.artifacts).toEqual({}); // nothing generated until the prompt has text
   });
   it("copies samples without touching the original", () => {
+    const original = structuredClone(sampleProjects[0]);
     const copy = copyFromSample(sampleProjects[0], "new-id", NOW, [sampleProjects[0].name]);
     expect(copy.id).toBe("new-id");
     expect(copy.name).toBe(`${sampleProjects[0].name} 2`);
-    expect(sampleProjects[0].id).toBe("sample-terraced-tower");
+    expect(sampleProjects[0]).toEqual(original);
     expect(siftProjectV2Schema.safeParse(copy).success).toBe(true);
     expect(projectBrief(copy)).toEqual(projectBrief(sampleProjects[0]));
     expect(Object.keys(copy.artifacts)).toEqual(Object.keys(sampleProjects[0].artifacts));

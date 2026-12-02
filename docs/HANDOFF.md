@@ -2,6 +2,27 @@
 
 Append newest entries first. Keep facts in `STATUS.md`; use this log for what changed and what the next agent should do.
 
+## 2026-12-02 — Codex — Interlace Study and editable stacked bars
+
+- Featured Interlace Study on the dashboard. The original concept uses seven cross-stacked bars over two open courts and ships with two branches and an automatically generated PNG.
+- Added a bounded local prompt recipe for bar length, depth, floor count, and court clearance. Added a whole-volume orientation control independent of twist. Existing specs without an orientation still lay out as before.
+- Checks passed: 261 Vitest tests, lint, production build, all 33 Chromium Playwright tests, and a downloaded Interlace GLB check for orthogonal transforms and zero Khronos validation errors.
+- The canvas redesign and Interlace Study ship together. The generated concept mockups and browser test screenshots are local review artifacts.
+- Next: evaluate the same brief against the stock ArchiGAN benchmark models once the checkpoints are staged. This study still uses slab-based conceptual geometry and a constrained prompt vocabulary.
+
+## 2026-12-02 — Codex — canvas-first Sift workspace
+
+- Built the selected light concept into the project workspace with a full-width board, cobalt connections, a floating toolbar, a selection-driven inspector, and a toggleable 3D viewer. Smaller screens place the inspector and viewer below the board.
+- Cards draw axonometric thumbnails from each procedural building specification and load saved PNGs for Render nodes. The header Export action downloads the existing project backup. New example boards fit to the workspace and saved boards use their stored viewport.
+- Checks passed: 258 unit tests, lint, production build, and all 33 Playwright tests using system Chromium. Lowering the minimum zoom on narrow screens resolved a phone fit failure. The final run verified the phone layout and the other responsive sizes.
+- Next: review the featured Terraced Tower Study on a physical touch device. WebGL verification used Chromium and software rendering.
+
+## 2026-12-02 — Codex — light-mode Sift mockups
+
+- Generated three desktop concepts for the same fictional Harbor Commons project. In `generated_images/`, the PNGs beginning `exec-1e999df5`, `exec-62e6f8bf`, and `exec-1bc41efd` are the canvas-first, drafting, and presentation concepts respectively.
+- Reviewed the generated images and verified all three PNGs are 1672 × 941. The controls and architectural renderings are illustrative. The application was not edited.
+- Next: choose a direction, then map its layout to Sift's actual canvas, viewer, inspector, and revision controls.
+
 ## 2026-12-02 — Codex — editable benchmark runbook
 
 - Documented compute and package requirements, hosted alternatives, checkpoint staging, image smoke tests, paired stock-model runs, diversity scoring, and fine-tuning prerequisites in `training/editable/BENCHMARK.md`.

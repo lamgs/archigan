@@ -90,7 +90,7 @@ export function Dashboard({ projects, samples, loading, notice, onNew, onOpen, o
             <li><strong>Run</strong> the Generation node to create a 3D model.</li>
             <li><strong>Branch, edit, render</strong> variations, then export a PNG or GLB.</li>
           </ol>
-          {featured && <button type="button" className="ghost-button dashboard__featured" onClick={() => onOpenSample(featured)}>Explore the Terraced Tower Study →</button>}
+          {featured && <button type="button" className="ghost-button dashboard__featured" onClick={() => onOpenSample(featured)}>Explore the {featured.name} →</button>}
           <p className="dashboard__fine">Or start from an example brief:</p>
           <div className="chip-row">{EXAMPLE_PROMPTS.map((example) => <button type="button" key={example.label} onClick={() => onNew(example)}>{example.label}</button>)}</div>
         </div>

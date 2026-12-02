@@ -9,6 +9,7 @@ import type { BuildingSpec, Provider, ViewerSettings } from "@/lib/contracts";
 import { computeLayout } from "@/lib/geometry";
 import { countObjectTriangles, layoutComplexity, MESH_LIMITS } from "@/lib/limits";
 import { probeGpu } from "@/lib/render-image";
+import { BACKGROUND_COLORS } from "@/lib/render-settings";
 import { buildBuildingGroup, disposeBuildingGroup } from "@/lib/three-building";
 import { describeSpec } from "@/lib/typologies";
 import { ViewerBoundary, ViewerFallback } from "./viewer-fallback";
@@ -260,10 +261,7 @@ export function ModelPreview({ spec: specProp, hosted, provider, stale = false, 
   return (
     <section className={`preview-panel ${focus ? "preview-panel--focus" : ""}`} aria-label="3D study preview" role={focus ? "dialog" : "complementary"} aria-modal={focus ? true : undefined}>
       <header className="preview-panel__header">
-        <div>
-          <span className="section-kicker">Live study</span>
-          <h2>Form preview</h2>
-        </div>
+        <h2>3D preview</h2>
         <button ref={focusButton} type="button" className="viewer-focus" onClick={() => (focus ? closeFocus() : setFocus(true))} aria-pressed={focus}>{focus ? "Close focus (Esc)" : "Focus"}</button>
       </header>
 
@@ -290,12 +288,12 @@ export function ModelPreview({ spec: specProp, hosted, provider, stale = false, 
           <>
             <ViewerBoundary resetKey={canvasKey} onReset={() => setCanvasKey((value) => value + 1)}>
         <Canvas key={canvasKey} frameloop="demand" dpr={[1, 1.75]} shadows={shadows ? "basic" : false} gl={{ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" }} camera={{ position: [56, 42, 56], fov: PERSPECTIVE_FOV }} onCreated={({ gl, invalidate }) => { exposeDiagnostics(gl); const canvas = gl.domElement; canvas.addEventListener("webglcontextlost", (event) => { event.preventDefault(); setContextLost(true); }); canvas.addEventListener("webglcontextrestored", () => { setContextLost(false); invalidate(); }); }}>
-          <color attach="background" args={["#d9d3c6"]} />
-          <fog attach="fog" args={["#d9d3c6", 70, 160]} />
+          <color attach="background" args={[BACKGROUND_COLORS.paper]} />
+          <fog attach="fog" args={[BACKGROUND_COLORS.paper, 70, 160]} />
           <ambientLight intensity={mode === "wireframe" ? 0.4 : 1.1} />
           <directionalLight position={[18, 34, 20]} intensity={2.2} castShadow={shadows} shadow-mapSize={[2048, 2048]} shadow-camera-left={-34} shadow-camera-right={34} shadow-camera-top={34} shadow-camera-bottom={-34} shadow-camera-near={1} shadow-camera-far={120} shadow-bias={-0.0004} />
           {showHosted ? hostedReady && <primitive object={hostedReady.object} /> : spec && <Model spec={spec} mode={mode} />}
-          {grid && <gridHelper args={[100, 40, "#aaa396", "#c7c1b4"]} position={[0, -0.51, 0]} />}
+          {grid && <gridHelper args={[100, 40, "#9ba9bf", "#c6d0e0"]} position={[0, -0.51, 0]} />}
           {axes && <axesHelper args={[Math.max(10, metrics.size[0])]} position={[-metrics.size[0] / 2 - 2, 0, metrics.size[2] / 2 + 2]} />}
           <CameraRig preset={preset} metrics={metrics} frameToken={frameToken} onRig={onRig} />
         </Canvas>

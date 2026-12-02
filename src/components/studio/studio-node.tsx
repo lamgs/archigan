@@ -1,9 +1,10 @@
 "use client";
 
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import type { DesignNodeType } from "@/lib/contracts";
+import type { BuildingSpec, DesignNodeType } from "@/lib/contracts";
 import { NODE_PORTS } from "@/lib/graph";
 import { NODE_LABELS } from "@/lib/workflow";
+import { RenderThumbnail, StudyThumbnail } from "./study-thumbnail";
 
 export type StudioNodeData = {
   type: DesignNodeType;
@@ -13,6 +14,8 @@ export type StudioNodeData = {
   message: string;
   busy?: boolean;
   summary: string;
+  thumbnailSpec?: BuildingSpec;
+  thumbnailAsset?: string;
   nextTypes: DesignNodeType[];
   onText: (id: string, value: string) => void;
   onAdd: (sourceId: string, type: DesignNodeType) => void;
@@ -58,17 +61,22 @@ export function StudioNode({ id, data, selected }: NodeProps<StudioFlowNode>) {
       </header>
       <div className="studio-node__body">
         <h2>{NODE_LABELS[data.type]}{typeof data.params.label === "string" && data.params.label ? <small className="node-label"> · {data.params.label}</small> : null}</h2>
+        {data.thumbnailSpec && !editable && <StudyThumbnail spec={data.thumbnailSpec} />}
+        {data.thumbnailAsset && <RenderThumbnail storageKey={data.thumbnailAsset} />}
         {editable ? (
-          <textarea
-            className="nodrag nowheel"
-            aria-label={data.type === "prompt" ? "Design brief" : "Refinement"}
-            value={text}
-            rows={3}
-            maxLength={data.type === "prompt" ? 800 : 400}
-            placeholder={data.type === "prompt" ? "Describe the building, material, and organization…" : "Optional: terraces, twist, glass…"}
-            onChange={(event) => data.onText(id, event.target.value)}
-            onBlur={data.onCommit}
-          />
+          <div className={data.thumbnailSpec ? "studio-node__refinement" : undefined}>
+            {data.thumbnailSpec && <StudyThumbnail spec={data.thumbnailSpec} />}
+            <textarea
+              className="nodrag nowheel"
+              aria-label={data.type === "prompt" ? "Design brief" : "Refinement"}
+              value={text}
+              rows={3}
+              maxLength={data.type === "prompt" ? 800 : 400}
+              placeholder={data.type === "prompt" ? "Describe the building, material, and organization…" : "Optional: terraces, twist, glass…"}
+              onChange={(event) => data.onText(id, event.target.value)}
+              onBlur={data.onCommit}
+            />
+          </div>
         ) : (
           <p>{data.status === "blocked" || data.status === "pending" ? data.message : data.summary}</p>
         )}

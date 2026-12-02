@@ -1,6 +1,6 @@
 # Current status
 
-**Updated:** 2026-12-02 (ArchiGAN benchmark runbook)
+**Updated:** 2026-12-02 (Interlace Study)
 **Research branch:** `archigan/editable-research`
 **Milestone:** All P0 tasks implemented; **P0 gate review completed — PASS with documented exceptions** (below)
 **Overall:** Complete local-first MVP candidate. **By owner decision (2026-10-09), exceptions E1–E4 remain OUTSTANDING and the MVP is NOT declared complete.** Do not mark it complete, and do not start P1 work, until the owner says otherwise.
@@ -51,6 +51,10 @@ Record anything that stops or limits work here (with the date and what would unb
 
 ## Working now
 
+- **Interlace Study.** Sift’s featured sample uses a prompt-driven recipe for seven cross-stacked housing bars around two open courts. Users can set bar dimensions, floors, and court clearance in the brief and change individual bar orientations in the inspector. The Terraced Tower Study remains in the sample library.
+
+- **Sift canvas-first workspace.** The full-width light-mode board uses image cards for procedural massing and saved renders, with a floating toolbar, a toggleable 3D viewer, and an inspector that follows node selection. At tablet and phone widths the inspector and viewer dock below the board.
+
 - **Architectural precedents.** The [18-project shortlist](../training/editable/precedents.md) is on GitHub `main` at `ad2cda4`. Three original geometry studies export six text training examples with project-level provenance. Publication asset review and more studies remain open.
 
 - **Editable ArchiGAN research.** `training/editable/` validates and compiles rectangular masses, repeated bays, and courtyard voids. Nine holdout cases include two image references and three prompts that permit multiple compliant layouts. The grader measures requested dimensions, geometric constraints, edit preservation, and distinct passing cell layouts across repeated runs. Stock model scores are pending. Hugging Face and ModelScope access returned CONNECT 403, a restricted egress change was not confirmed, and there are no staged checkpoints or visible GPUs here.
@@ -84,6 +88,10 @@ Record anything that stops or limits work here (with the date and what would unb
 - The restored research trainer is unconditional and fixed at 32³ occupancy grids. It is not yet parameter- or text-conditioned, is not connected to Sift, and cannot consume unrelated open-weight checkpoints. A CPU-only one-epoch synthetic training/checkpoint/sampling smoke run passed on 2026-12-01; useful model quality still requires an appropriately licensed real dataset and substantially longer GPU training.
 
 ## Verification
+
+Interlace Study (2026-12-02): 261 Vitest tests, lint, production build, and all 33 Chromium Playwright tests passed. The sample rendered and reopened with both branches. Its exported GLB retained the orthogonal geometry and passed Khronos validation with zero errors.
+
+Canvas-first workspace (2026-12-02): 258 Vitest tests, lint, production build, and all 33 Playwright tests passed. Chromium checks covered desktop, tablet, and phone widths. The featured sample test verifies massing thumbnails, the saved render card, preview visibility, and clearance between branch cards.
 
 Precedent studies (2026-12-02): eight Node tests, strict standalone TypeScript, lint, JSONL export of six records, and whitespace checks passed. The research-only studies validate revision scope and geometry. Base-model inference and fine-tuning are pending.
 

@@ -12,7 +12,7 @@ Sift is a focused, xFigura-inspired architectural prompt-to-3D workspace. Descri
 - **View.** Orbit/pan/zoom, camera presets (perspective, axonometric, top, front, right), shaded/clay/glass-concrete/wireframe, focus mode, keyboard controls.
 - **Render and export.** Render nodes produce 1024×1024, 1600×900, or (when the device supports it) 1920×1080 PNGs; the viewer exports a GLB.
 - **Keep everything.** Projects autosave to your browser (IndexedDB) and restore completely, including render images; JSON backup/import is available.
-- **Start from the featured sample.** *Terraced Tower Study* opens as a complete board with two branches and a render.
+- **Start from the featured sample.** *Interlace Study* opens with seven editable cross-stacked housing bars, two courtyards, two design branches, and a render. Start a fresh model with the **Interlaced bars** prompt and adjust bar dimensions, floors, or court clearance.
 
 ## Quick start
 

@@ -3,7 +3,8 @@ import { siftProjectV2Schema } from "./contracts";
 import { computeLayout } from "./geometry";
 import { layoutComplexity } from "./limits";
 import { copyFromSample } from "./projects";
-import { buildTerracedTowerStudy, FEATURED_SAMPLE_ID, PRINCIPAL_BRIEF, SAMPLE_BLURBS, sampleProjects } from "./samples";
+import { buildInterlaceStudy, buildTerracedTowerStudy, FEATURED_SAMPLE_ID, PRINCIPAL_BRIEF, SAMPLE_BLURBS, sampleProjects } from "./samples";
+import { deriveBuildingSpec, INTERLACE_BRIEF } from "./typologies";
 import { evaluateGraph } from "./workflow";
 
 const featured = () => sampleProjects.find((s) => s.id === FEATURED_SAMPLE_ID)!;
@@ -28,7 +29,7 @@ describe("bundled samples", () => {
 
   it("covers three structurally distinct typologies", () => {
     const byId = (id: string) => specOf(sampleProjects.find((s) => s.id === id)!, `${id}-model`);
-    const terraced = specOf(featured(), "sample-terraced-tower-model-b");
+    const terraced = byId("sample-terraced-tower");
     const twin = byId("sample-twin-towers");
     const cylinder = byId("sample-cylinder");
     expect(terraced.volumes.some((v) => v.setbackEvery !== undefined)).toBe(true);
@@ -40,14 +41,17 @@ describe("bundled samples", () => {
 
 describe("Terraced Tower Study", () => {
   it("is the exact brief from the requirements: 12 stories, 4-floor podium + 8-floor tower, setbacks every 2 floors, glazed", () => {
-    const source = specOf(featured(), "sample-terraced-tower-generation");
+    const p = buildTerracedTowerStudy();
+    const source = specOf(p, "sample-terraced-tower-generation");
     expect(PRINCIPAL_BRIEF).toMatch(/12-story/);
     expect(source.volumes.map((v) => [v.role, v.startFloor, v.floorCount])).toEqual([["podium", 0, 4], ["tower", 4, 8]]);
     expect(source.volumes[1].setbackEvery).toBe(2);
     expect(computeLayout(source).floors).toBe(12);
-    expect(featured().graph.nodes.find((n) => n.type === "prompt")?.params.text).toBe(PRINCIPAL_BRIEF);
+    expect(p.graph.nodes.find((n) => n.type === "prompt")?.params.text).toBe(PRINCIPAL_BRIEF);
   });
+});
 
+describe("Interlace Study", () => {
   it("contains two visible, labelled branches from one generation with recorded lineage", () => {
     const p = featured();
     const variations = p.graph.nodes.filter((n) => n.type === "variation");
@@ -61,14 +65,16 @@ describe("Terraced Tower Study", () => {
   });
   it("branches differ in real geometry and the source is untouched", () => {
     const p = featured();
-    const a = specOf(p, "sample-terraced-tower-model");
-    const b = specOf(p, "sample-terraced-tower-model-b");
-    expect(Object.values(a.materials).some((m) => m.kind === "clay")).toBe(true); // Branch A: brick
-    expect(a.facade.style).toBe("horizontal");
-    expect(b.volumes.find((v) => v.id === "tower")).toMatchObject({ floorCount: 8, setbackEvery: 2, setbackAmount: 2.2, taper: 0.2 }); // Branch B: deeper setbacks, taper
-    const source = specOf(p, "sample-terraced-tower-generation");
-    expect(source.facade.style).toBe("grid"); // the glazed original is untouched
-    expect(Object.values(source.materials).some((m) => m.kind === "glass")).toBe(true);
+    const a = specOf(p, "sample-interlace-model");
+    const b = specOf(p, "sample-interlace-model-b");
+    const source = specOf(p, "sample-interlace-generation");
+    expect(source).toEqual(deriveBuildingSpec(INTERLACE_BRIEF));
+    expect(buildInterlaceStudy()).toEqual(p);
+    expect(a.volumes.find((v) => v.id === "east-base")?.offsetX).toBe(36);
+    expect(Object.values(a.materials).some((m) => m.kind === "clay")).toBe(true);
+    expect(b.volumes.find((v) => v.id === "west-upper")).toMatchObject({ headingDegrees: 80, floorCount: 4 });
+    expect(b.volumes.filter((v) => v.id !== "west-upper")).toEqual(source.volumes.filter((v) => v.id !== "west-upper"));
+    expect(source.volumes.find((v) => v.id === "west-upper")).toMatchObject({ headingDegrees: 90, floorCount: 3 });
   });
   it("includes a Render node that renders itself on open, not a stale image", () => {
     const p = featured();
@@ -85,7 +91,7 @@ describe("copyFromSample", () => {
     const sample = featured();
     const before = structuredClone(sample);
     const copy = copyFromSample(sample, "new-project", "2026-10-09T00:00:00.000Z", [sample.name]);
-    expect(copy).toMatchObject({ id: "new-project", name: "Terraced Tower Study 2" });
+    expect(copy).toMatchObject({ id: "new-project", name: "Interlace Study 2" });
     expect(copy.graph).toEqual(sample.graph);
     expect(Object.keys(copy.revisions)).toEqual(Object.keys(sample.revisions));
     copy.graph.nodes[0].params = { text: "changed" };

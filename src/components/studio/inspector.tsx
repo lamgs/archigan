@@ -71,6 +71,7 @@ function Geometry({ spec, onEdit }: { spec: BuildingSpec; onEdit: (edit: SpecEdi
           <NumberField label="Scale" value={volume.footprintScale} limit={LIMITS.footprintScale} onCommit={(value) => onEdit({ op: "volume", id: volume.id, field: "footprintScale", value })} />
           <NumberField label="Offset X (m)" value={volume.offsetX} limit={LIMITS.offsetX} onCommit={(value) => onEdit({ op: "volume", id: volume.id, field: "offsetX", value })} />
           <NumberField label="Offset Z (m)" value={volume.offsetZ} limit={LIMITS.offsetZ} onCommit={(value) => onEdit({ op: "volume", id: volume.id, field: "offsetZ", value })} />
+          <NumberField label="Orientation (°)" value={volume.headingDegrees ?? 0} limit={LIMITS.headingDegrees} onCommit={(value) => onEdit({ op: "volume", id: volume.id, field: "headingDegrees", value })} />
           <NumberField label="Twist (°)" value={volume.rotationDegrees} limit={LIMITS.rotationDegrees} onCommit={(value) => onEdit({ op: "volume", id: volume.id, field: "rotationDegrees", value })} />
           <NumberField label="Taper" value={volume.taper} limit={LIMITS.taper} onCommit={(value) => onEdit({ op: "volume", id: volume.id, field: "taper", value })} />
           <NumberField label="Setback every (floors, 0 = none)" value={volume.setbackEvery ?? 0} limit={{ ...LIMITS.setbackEvery, min: 0 }} onCommit={(value) => onEdit({ op: "setback", id: volume.id, every: value === 0 ? null : value })} />

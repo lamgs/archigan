@@ -1,7 +1,9 @@
 import type { SiftProjectV2 } from "./contracts";
+import { INTERLACE_BRIEF } from "./typologies";
 import { runGeneration, type FlowGraph } from "./workflow";
 
 export const EXAMPLE_PROMPTS = [
+  { label: "Interlaced bars", prompt: INTERLACE_BRIEF, refinement: "" },
   { label: "Terraced tower", prompt: "A terraced mixed-use tower rising from a public podium", refinement: "Step the upper floors back into planted terraces" },
   { label: "Twin towers", prompt: "Twin glass towers rising from a shared podium", refinement: "Different heights, crown roofs" },
   { label: "Cylindrical tower", prompt: "A cylindrical glass residential tower", refinement: "" },

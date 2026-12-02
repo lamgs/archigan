@@ -31,9 +31,10 @@ const ModelPreview = dynamic(() => import("./model-preview").then((module) => mo
   loading: () => <aside className="preview-panel preview-panel--loading">Preparing 3D study…</aside>,
 });
 
-/** Fit options that keep nodes clear of the floating chrome (top pill, left toolbar, bottom pills). */
-const FIT_DESKTOP = { padding: { top: "88px", right: "32px", bottom: "72px", left: "84px" }, maxZoom: 1 } as const;
-const FIT_NARROW = { padding: { top: "160px", right: "16px", bottom: "72px", left: "16px" }, maxZoom: 1 } as const;
+/** Fit options that keep nodes clear of the toolbar, zoom controls, and floating panels. */
+const FIT_DESKTOP = { padding: { top: "32px", right: "28px", bottom: "76px", left: "88px" }, maxZoom: 1 } as const;
+const FIT_DOCKED = { ...FIT_DESKTOP, padding: { ...FIT_DESKTOP.padding, right: "372px" } } as const;
+const FIT_NARROW = { padding: { top: "74px", right: "16px", bottom: "72px", left: "16px" }, maxZoom: 1 } as const;
 const NARROW_QUERY = "(max-width: 900px)";
 const subscribeNarrow = (notify: () => void) => { const query = window.matchMedia(NARROW_QUERY); query.addEventListener("change", notify); return () => query.removeEventListener("change", notify); };
 /** True on tablet/phone widths, where the inspector docks under the board instead of beside it. */
@@ -44,7 +45,7 @@ function ZoomReadout() {
   return <span className="zoom-readout" aria-hidden="true">{Math.round(zoom * 100)}%</span>;
 }
 
-const PORT_COLORS: Record<string, string> = { prompt: "#8f2f24", "building-spec": "#2d2c29", "model-glb": "#4f7a5a", "render-png": "#3d6a8c" };
+const PORT_COLORS: Record<string, string> = { prompt: "#5568c9", "building-spec": "#3956d5", "model-glb": "#347e72", "render-png": "#386b98" };
 
 function toFlowNodes(graph: FlowGraph): StudioFlowNode[] {
   return graph.nodes.map((node) => ({
@@ -62,7 +63,6 @@ const metaOf = (project: SiftProjectV2): Meta => ({ id: project.id, name: projec
 function Studio() {
   const flow = useReactFlow();
   const narrow = useNarrow();
-  const fitOptions = narrow ? FIT_NARROW : FIT_DESKTOP;
   const wrap = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<"dashboard" | "studio">("dashboard");
   const [saved, setSaved] = useState<SiftProjectV2[]>([]);
@@ -73,6 +73,8 @@ function Studio() {
   const [notice, setNotice] = useState("Ready to shape a study.");
   const [catalog, setCatalog] = useState<ProviderCatalog | null>(null);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+  const [viewerHidden, setViewerHidden] = useState(false);
+  const [fitOnOpen, setFitOnOpen] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [gpu, setGpu] = useState<GpuLimits | null | undefined>(undefined);
   const [rendering, setRendering] = useState(false);
@@ -601,31 +603,37 @@ function Studio() {
     const message = result && "message" in result && result.message ? result.message : "";
     const renderSummary = node.data.type === "render" && result?.status === "ready" ? `Rendered ${describeRender(parseRenderSettings(node.data.params))}` : summary;
     const busy = (node.data.type === "generation" && Object.values(meta.jobs).some((job) => job.nodeId === node.id && isHostedJob(job) && isActiveJob(job))) || (node.data.type === "render" && rendering && node.id === selectedId);
-    return { ...node, data: { ...node.data, status, message, busy, summary: renderSummary, nextTypes: nextNodeTypes(node.data.type), onText: setParam, onAdd: add, onRun: run, onBranch: branch, onCommit: () => { if (!blank) void persist(); } } };
+    const output = result && result.status !== "blocked" ? result.output : undefined;
+    const thumbnailSpec = output?.kind === "spec" && node.data.type !== "render" ? output.spec : undefined;
+    const renderArtifact = node.data.type === "render" && status === "ready" && node.data.artifactId ? meta.artifacts[node.data.artifactId] : undefined;
+    return { ...node, data: { ...node.data, status, message, busy, summary: renderSummary, thumbnailSpec, thumbnailAsset: renderArtifact?.storageKey, nextTypes: nextNodeTypes(node.data.type), onText: setParam, onAdd: add, onRun: run, onBranch: branch, onCommit: () => { if (!blank) void persist(); } } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [nodes, results, graph, meta]);
+  }), [nodes, results, graph, meta, rendering, selectedId]);
 
   const flowEdges = useMemo(() => edges.map((edge) => {
     const type = graph.nodes.find((node) => node.id === edge.source)?.type;
     const kind = type ? NODE_PORTS[type].outputs.find((port) => port.id === edge.sourceHandle)?.kind : undefined;
-    return { ...edge, type: "removable", data: { onRemove: deleteEdge }, style: { stroke: (kind && PORT_COLORS[kind]) || "#8f2f24", strokeWidth: 1.5 } };
+    return { ...edge, type: "removable", data: { onRemove: deleteEdge }, style: { stroke: (kind && PORT_COLORS[kind]) || "#3956d5", strokeWidth: 1.5 } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [edges, graph, results]);
 
-  const loadNow = (project: SiftProjectV2) => {
+  const loadNow = (project: SiftProjectV2, fit = false) => {
     const copy = structuredClone(project);
     setMeta(metaOf(copy));
     setNodes(toFlowNodes(copy.graph));
     setEdges(toFlowEdges(copy.graph));
+    setFitOnOpen(fit);
+    setViewerHidden(false);
+    setInspectorCollapsed(false);
     resetHistory();
     setNotice(isBlankProject(copy) ? "Describe a building to begin." : `${copy.name} loaded.`);
     setSavedSig(projectSignature({ ...copy, graph: copy.graph }));
     setView("studio");
   };
 
-  const load = async (project: SiftProjectV2) => {
+  const load = async (project: SiftProjectV2, fit = false) => {
     await flushIfDirty();
-    loadNow(project);
+    loadNow(project, fit);
   };
 
   const goToDashboard = async () => {
@@ -636,14 +644,14 @@ function Studio() {
   const names = () => saved.map((item) => item.name);
   const newId = () => crypto.randomUUID();
   const startNew = async (example?: (typeof EXAMPLE_PROMPTS)[number]) => {
-    await load(createBlankProject(newId(), new Date().toISOString(), names()));
+    await load(createBlankProject(newId(), new Date().toISOString(), names()), true);
     if (example) applyExample(example);
   };
   const applyExample = (example: (typeof EXAMPLE_PROMPTS)[number]) => {
     setNodes((current) => current.map((node) => (node.data.type === "prompt" ? { ...node, data: { ...node.data, params: { text: example.prompt } } } : node.data.type === "variation" ? { ...node, data: { ...node.data, params: { text: example.refinement } } } : node)));
     setNotice("Example brief loaded — press Run on the Generation node.");
   };
-  const openSample = (sample: SiftProjectV2) => void load(copyFromSample(sample, newId(), new Date().toISOString(), names()));
+  const openSample = (sample: SiftProjectV2) => void load(copyFromSample(sample, newId(), new Date().toISOString(), names()), true);
 
   const renameSaved = async (target: SiftProjectV2, name: string) => {
     const result = renameProject(target, name, new Date().toISOString());
@@ -686,10 +694,25 @@ function Studio() {
   const viewerSettings: ViewerSettings = meta.settings.viewer ?? DEFAULT_VIEWER_SETTINGS;
 
   const studio = view === "studio";
-  const sideCollapsed = inspectorCollapsed || !selectedNode;
+  const hasPreview = Boolean(preview || hostedBlob);
+  const fitOptions = narrow ? FIT_NARROW : !viewerHidden || selectedNode ? FIT_DOCKED : FIT_DESKTOP;
   return (
     <main className={`studio-shell${studio ? " studio-shell--studio" : ""}`}>
-      {!studio && (
+      {studio ? (
+        <header className="studio-header">
+          <a className="brand studio-wordmark" href="#workspace" aria-label="Sift home — all projects" onClick={(event) => { event.preventDefault(); void goToDashboard(); }}>Sift</a>
+          <input className="studio-header__name" aria-label="Project name" value={meta.name} onChange={(event) => setMeta((current) => ({ ...current, name: event.target.value }))} />
+          <span className="save-badge" data-state={saveLabel.state} role="status" aria-live="polite">{saveLabel.text}</span>
+          <div className="studio-header__actions">
+            <button type="button" className="ghost-button" onClick={() => void goToDashboard()}>All projects</button>
+            <button type="button" className="ghost-button" onClick={() => void persist()}>Save project</button>
+            <button type="button" className="ghost-button studio-header__export" aria-label="Export project backup" title="Export project backup" onClick={downloadBackup}>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 10V2m-3 3 3-3 3 3M3 9v4h10V9" /></svg>
+              <span>Export</span>
+            </button>
+          </div>
+        </header>
+      ) : (
         <header className="topbar">
           <a className="brand" href="#workspace" aria-label="Sift home — all projects" onClick={(event) => { event.preventDefault(); void goToDashboard(); }}><span>S</span><strong>Sift</strong><small>AI Architectural Form Studio</small></a>
           <div className="topbar__actions"><span className="save-badge" data-state={saveLabel.state} role="status" aria-live="polite">{saveLabel.text}</span><span className="save-state" role="status">{notice}</span></div>
@@ -709,16 +732,7 @@ function Studio() {
         <section className="workspace" id="workspace">
           <section className="canvas-panel" aria-label="Generation workflow">
             <h1 className="visually-hidden">Shape the idea</h1>
-            <div className="project-pill">
-              <a className="brand brand-mark" href="#workspace" aria-label="Sift home — all projects" title="Sift — all projects" onClick={(event) => { event.preventDefault(); void goToDashboard(); }}>S</a>
-              <input className="project-pill__name" aria-label="Project name" value={meta.name} onChange={(event) => setMeta((current) => ({ ...current, name: event.target.value }))} />
-              <span className="save-badge" data-state={saveLabel.state} role="status" aria-live="polite">{saveLabel.text}</span>
-              <span className="project-pill__actions">
-                <button type="button" className="pill-button" onClick={() => void persist()}>Save project</button>
-                <button type="button" className="pill-button" onClick={() => void goToDashboard()}>All projects</button>
-              </span>
-            </div>
-            <div className="add-toolbar" role="toolbar" aria-label="Add node" aria-orientation="vertical">
+            <div className="add-toolbar" role="toolbar" aria-label="Canvas tools" aria-orientation={narrow ? "horizontal" : "vertical"}>
               {NODE_ORDER.map((type) => (
                 <button type="button" className="tool" key={type} aria-label={`Add ${NODE_LABELS[type]} node`} onClick={() => addFree(type)}>
                   <NodeGlyph type={type} /><span className="tool__tip" aria-hidden="true">{NODE_LABELS[type]}</span>
@@ -733,11 +747,15 @@ function Studio() {
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M10 3l3 3-3 3M13 6H7a4 4 0 0 0 0 8h2" /></svg>
                 <span className="tool__tip" aria-hidden="true">Redo (Ctrl/⌘+Shift+Z)</span>
               </button>
+              {hasPreview && <button type="button" className="tool" aria-label="3D preview" aria-pressed={!viewerHidden} onClick={() => setViewerHidden((value) => !value)}>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1.5 8s2.3-4 6.5-4 6.5 4 6.5 4-2.3 4-6.5 4-6.5-4-6.5-4z" /><circle cx="8" cy="8" r="1.6" /></svg>
+                <span className="tool__tip" aria-hidden="true">{viewerHidden ? "Show 3D preview" : "Hide 3D preview"}</span>
+              </button>}
             </div>
             <div className="flow-wrap" ref={wrap} tabIndex={-1}>
-              <ReactFlow key={meta.id} nodes={displayNodes} edges={flowEdges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onNodeClick={() => setInspectorCollapsed(false)} deleteKeyCode={["Backspace", "Delete"]} onBeforeDelete={async (deletion) => { record(); return deletion; }} onNodeDragStart={() => record()} isValidConnection={isValid} onConnectEnd={(_, state) => { if (state.toNode && !state.isValid) setNotice("Those ports are not compatible, or the connection would create a cycle."); }} nodeTypes={nodeTypes} edgeTypes={edgeTypes} defaultViewport={meta.viewport} onMoveEnd={(_, viewport) => setMeta((current) => ({ ...current, viewport }))} minZoom={0.3} maxZoom={1.5} fitViewOptions={fitOptions} attributionPosition="bottom-left">
-                <Background variant={BackgroundVariant.Dots} gap={20} size={1.4} color="#aea797" />
-                <Controls showInteractive={false} orientation="horizontal" position="bottom-right" fitViewOptions={fitOptions}><ZoomReadout /></Controls>
+              <ReactFlow key={meta.id} nodes={displayNodes} edges={flowEdges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onNodeClick={() => setInspectorCollapsed(false)} deleteKeyCode={["Backspace", "Delete"]} onBeforeDelete={async (deletion) => { record(); return deletion; }} onNodeDragStart={() => record()} isValidConnection={isValid} onConnectEnd={(_, state) => { if (state.toNode && !state.isValid) setNotice("Those ports are not compatible, or the connection would create a cycle."); }} nodeTypes={nodeTypes} edgeTypes={edgeTypes} defaultViewport={meta.viewport} onMoveEnd={(_, viewport) => setMeta((current) => ({ ...current, viewport }))} minZoom={narrow ? 0.2 : 0.3} maxZoom={1.5} fitView={fitOnOpen} fitViewOptions={fitOptions} attributionPosition="bottom-right">
+                <Background variant={BackgroundVariant.Dots} gap={20} size={1.5} color="#a5b2ce" />
+                <Controls showInteractive={false} orientation="horizontal" position="bottom-left" fitViewOptions={fitOptions}><ZoomReadout /></Controls>
               </ReactFlow>
             </div>
             {blank && (
@@ -750,12 +768,12 @@ function Studio() {
           </section>
 
           <div className="side">
-            {preview || hostedBlob ? (
+            {!viewerHidden && (hasPreview ? (
               <ModelPreview spec={hostedBlob ? undefined : preview?.spec} hosted={hostedBlob ? { blob: hostedBlob, label: `${providerLabel(hostedArtifact?.metadata.origin as string ?? provider, catalog ?? undefined)} GLB` } : undefined} provider={provider} stale={!hostedBlob && Boolean(preview?.stale)} settings={viewerSettings} onSettings={(viewer) => setMeta((current) => ({ ...current, settings: { ...current.settings, viewer } }))} />
             ) : (
               <aside className="preview-panel preview-panel--loading" aria-label="3D study preview"><p>No model yet. Write a brief, connect it to a Generation node, and press Run.</p></aside>
-            )}
-            <Inspector
+            ))}
+            {selectedNode && <Inspector
               node={selectedNode}
               spec={selectedSpec}
               blockedMessage={selectedResult?.status === "blocked" ? selectedResult.message : undefined}
@@ -764,7 +782,7 @@ function Studio() {
               revisionCount={Object.keys(meta.revisions).length}
               versions={selectedId ? versionsOf(meta, selectedId, selectedNode?.artifactId) : []}
               onRestore={restore}
-              collapsed={sideCollapsed}
+              collapsed={inspectorCollapsed}
               error={editError}
               onToggle={() => setInspectorCollapsed((value) => !value)}
               onProvider={setProvider}
@@ -779,7 +797,7 @@ function Studio() {
               onCancelJob={() => void cancelJob()}
               onDownloadHosted={downloadHosted}
               onDeleteNode={() => selectedId && deleteNode(selectedId)}
-            />
+            />}
           </div>
         </section>
       )}

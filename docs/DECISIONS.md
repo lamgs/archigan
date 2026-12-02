@@ -150,3 +150,11 @@ Real model training is restored under `training/` without changing Sift's browse
 **Status:** research prototype, 2026-12-01
 
 Post-train ArchiGAN from an open-weight vision-language checkpoint to generate typed architectural components and preserve design intent through edits. Sift is the eventual consumer of the model. The pilot compiles rectangular components to solid cells and checks requested dimensions and revision scope. Curved profiles and NURBS export need a later geometry backend. The research contract is versioned independently of Sift's persisted `BuildingSpec`. Stock Qwen and Gemma results will inform base-model selection.
+
+## ADR-024 — Feature an editable cross-stacked housing study
+
+**Status:** implemented, 2026-12-02
+
+The Interlace Study uses a local form recipe that a fresh prompt can invoke. Seven bars cross at three elevations and define two open courts. Prompts set the shared bar dimensions and spacing. Users can directly edit individual bar placement and orientation on branches. The original study draws on the cross-stacking strategy of [The Interlace](https://buro-os.com/projects/the-interlace).
+
+The optional `headingDegrees` field extends existing volume records. Missing headings resolve to zero at the geometry boundary, preserving prior saves and their twist with no rewrite or version bump. Older builds can open records but will omit the new orientation in layout. Roll forward to view the authored geometry.

@@ -85,6 +85,7 @@ export const volumeSchema = z.object({
   footprintScale: z.number().min(0.1).max(2),
   offsetX: z.number().min(-80).max(80),
   offsetZ: z.number().min(-80).max(80),
+  headingDegrees: z.number().min(-180).max(180).optional(),
   rotationDegrees: z.number().min(-180).max(180),
   taper: z.number().min(-0.5).max(0.9),
   setbackEvery: z.number().int().min(1).max(60).optional(),

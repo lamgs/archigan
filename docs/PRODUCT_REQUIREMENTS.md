@@ -77,11 +77,11 @@ The output must contain real geometry. Static images, fake progress, unrelated h
 
 ## Bundled example
 
-The principal sample is **Terraced Tower Study**:
+The principal sample is **Interlace Study**, an original concept inspired by [The Interlace](https://buro-os.com/projects/the-interlace) by OMA / Ole Scheeren.
 
-> Create a 12-story mixed-use building consisting of a four-story rectangular podium and an eight-story tower above. Introduce stepped setbacks every two floors, generous terraces, and a contemporary glazed facade.
+> Cross-stacked housing bars around open courtyards. Use 3 floors per bar, 100 m long bars, 13 m deep bars, and 16 m clear courts.
 
-It must work without credentials and demonstrate a structured specification, recognizable podium/tower geometry, floor differentiation, setbacks, materials, expanded viewer, two retained variations, PNG render, and valid GLB. Additional samples cover twin towers/shared podium and a cylindrical or rotated residential tower.
+It must work without credentials and demonstrate stacked bars around open courts, rigid block rotation, two retained variants, PNG render, and GLB export. The Terraced Tower Study remains available alongside the twin towers and cylindrical residence.
 
 ## Target architecture
 

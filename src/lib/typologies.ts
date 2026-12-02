@@ -1,7 +1,10 @@
 import { buildingSpecSchema, type BuildingSpec } from "./contracts";
+import { computeLayout } from "./geometry";
 import { normalizeBrief } from "./massing";
 
-export type Typology = "terraced" | "twin" | "cylindrical" | "rotated" | "low-rise";
+export type Typology = "interlaced" | "terraced" | "twin" | "cylindrical" | "rotated" | "low-rise";
+
+export const INTERLACE_BRIEF = "Cross-stacked housing bars around open courtyards. Use 3 floors per bar, 100 m long bars, 13 m deep bars, and 16 m clear courts.";
 
 type Params = { seed: number; material: MaterialName; floors: number; glass: boolean };
 type MaterialName = "limestone" | "terracotta" | "concrete" | "glass";
@@ -60,9 +63,10 @@ export function parseCounts(brief: string): ParsedCounts {
 }
 
 /** What the local (offline) interpreter understands. Everything else in a brief is ignored, and the UI says so. */
-export const INTERPRETER_HELP = "The local engine reads these keywords: shape — twin, cylindrical/round, twist/spiral, pavilion/low-rise (otherwise a terraced tower); material — glass/glazed, brick/terracotta, concrete (otherwise limestone); form — tower/skyscraper (taller), terrace/stepped/setback/garden (stepped roof), gallery/museum/atrium (taller floors); numbers — “12-story”, “four-story podium”, “eight-story tower”, “setbacks every two floors”. Other words are ignored.";
+export const INTERPRETER_HELP = "The local engine reads these keywords: shape — interlaced or cross-stacked bars, twin, cylindrical/round, twist/spiral, pavilion/low-rise (otherwise a terraced tower); material — glass/glazed, brick/terracotta, concrete (otherwise limestone); form — tower/skyscraper (taller), terrace/stepped/setback/garden (stepped roof), gallery/museum/atrium (taller floors); numbers — “12-story”, “four-story podium”, “eight-story tower”, “setbacks every two floors”. For cross-stacked bars, try “3 floors per bar”, “100 m long bars”, “13 m deep bars”, and “16 m clear courts”. Other words are ignored.";
 
 export function detectTypology(brief: string): Typology {
+  if (/\b(?:interlac(?:e|ed|ing)|cross[- ]stack(?:ed|ing)?)\b/.test(brief)) return "interlaced";
   if (has(brief, ["twin", "two towers", "pair of towers", "paired"])) return "twin";
   if (has(brief, ["cylind", "round tower", "circular", "drum", "silo"])) return "cylindrical";
   if (has(brief, ["twist", "rotat", "spiral", "helical"])) return "rotated";
@@ -80,6 +84,38 @@ function materialOf(brief: string): MaterialName {
 const vol = (id: string, role: BuildingSpec["volumes"][number]["role"], startFloor: number, floorCount: number, materialId: string, extra: Partial<BuildingSpec["volumes"][number]> = {}) => ({
   id, role, startFloor, floorCount, footprintScale: 1, offsetX: 0, offsetZ: 0, rotationDegrees: 0, taper: 0, materialId, ...extra,
 });
+
+type Form = Pick<BuildingSpec, "footprint" | "volumes" | "roof">;
+
+/** Three tiers of perpendicular residential bars, leaving two open courts between them. */
+function interlacedForm(brief: string, material: MaterialName): Form {
+  const dimension = (pattern: RegExp, fallback: number, min: number, max: number) => {
+    const token = [...brief.matchAll(pattern)].at(-1)?.[1];
+    const value = token === undefined ? fallback : Number(token);
+    return Math.min(max, Math.max(min, value));
+  };
+  const floors = dimension(/\b(\d+) floors? per bar\b/g, 3, 1, 8);
+  const depth = dimension(/\b(\d+(?:\.\d+)?)\s*m(?:etres?)? deep bars?\b/g, 13, 8, 18);
+  const clearance = dimension(/\b(\d+(?:\.\d+)?)\s*m(?:etres?)? clear courts?\b/g, 16, 8, 28);
+  const spacing = depth + clearance;
+  const length = dimension(/\b(\d+(?:\.\d+)?)\s*m(?:etres?)? long bars?\b/g, 100, 2 * spacing + depth + 12, 160);
+  const courtEnds = spacing * 0.65;
+  const bar = (id: string, tier: number, headingDegrees: number, offsetX: number, offsetZ: number, footprintScale = 1) =>
+    vol(id, "wing", tier * floors, floors, material, { headingDegrees, offsetX, offsetZ, footprintScale });
+  return {
+    footprint: { type: "rectangle", width: length, depth },
+    volumes: [
+      bar("west-base", 0, 90, -spacing, -6),
+      bar("central-base", 0, 90, 0, 4),
+      bar("east-base", 0, 90, spacing, 9),
+      bar("north-crossbar", 1, 0, -4, -courtEnds),
+      bar("south-crossbar", 1, 0, 4, courtEnds),
+      bar("west-upper", 2, 90, -spacing, 7, 0.82),
+      bar("east-upper", 2, 90, spacing, -7, 0.88),
+    ],
+    roof: { style: "flat" },
+  };
+}
 
 /** Deterministically maps a brief to one of the supported typologies and its parameters. */
 export function deriveBuildingSpec(prompt: string, refinement = ""): BuildingSpec {
@@ -104,8 +140,11 @@ export function deriveBuildingSpec(prompt: string, refinement = ""): BuildingSpe
   const setbackEvery = clamp(counts.setbackEvery ?? 4, 1, 60);
   const totalFloors = clamp(counts.total ?? p.floors + 4, 2, 110);
 
-  let spec: Omit<BuildingSpec, "schemaVersion" | "units" | "floorHeight" | "facade" | "materials" | "name">;
+  let spec: Form;
   switch (typology) {
+    case "interlaced":
+      spec = interlacedForm(brief, material);
+      break;
     case "twin":
       spec = {
         footprint: { type: "rectangle", width: 64 + (seed % 10), depth: 34 + (seed % 6) },
@@ -156,6 +195,9 @@ export function deriveBuildingSpec(prompt: string, refinement = ""): BuildingSpe
 
 export function describeSpec(spec: BuildingSpec) {
   const levels = Math.max(...spec.volumes.map((volume) => volume.startFloor + volume.floorCount));
-  const footprint = spec.footprint.type === "circle" ? `⌀ ${Math.round(spec.footprint.radius * 2)} m` : `${Math.round(spec.footprint.width)} × ${Math.round(spec.footprint.depth)} m`;
+  const bounds = spec.volumes.some((volume) => volume.headingDegrees !== undefined) ? computeLayout(spec).bounds : undefined;
+  const footprint = bounds && spec.footprint.type === "rectangle"
+    ? `${Math.round(bounds.max[0] - bounds.min[0])} × ${Math.round(bounds.max[2] - bounds.min[2])} m`
+    : spec.footprint.type === "circle" ? `⌀ ${Math.round(spec.footprint.radius * 2)} m` : `${Math.round(spec.footprint.width)} × ${Math.round(spec.footprint.depth)} m`;
   return { levels, volumes: spec.volumes.length, footprint };
 }

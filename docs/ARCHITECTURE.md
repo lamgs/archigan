@@ -55,7 +55,7 @@ Persisted records are parsed at the storage boundary. `projects-v1` (legacy) is 
 
 ### Building specification
 
-`BuildingSpec` is the single source of procedural geometry truth: rectangle/circle footprint; volumes (`podium|tower|wing|core`) with floor ranges, scale, offsets, total twist, taper, setbacks; facade; roof; materials. Cross-field rules (unique volume ids, valid material refs, paired setback fields, floor/complexity ceilings) live in the schema. `computeLayout` expands it to slabs; `layoutComplexity` enforces the mesh budget.
+`BuildingSpec` supplies a rectangle or circle footprint, facade, roof, materials, and volumes with floor ranges, scale, offsets, whole-block orientation, twist, taper, and setbacks. The optional `headingDegrees` defaults to zero during layout for older artifacts. `rotationDegrees` still describes floor-to-floor twist. Cross-field rules and complexity ceilings live in the schema. `computeLayout` expands the spec to slabs and `layoutComplexity` enforces the mesh budget.
 
 ### Artifacts, jobs, revisions
 
@@ -69,7 +69,7 @@ Node types: `prompt`, `generation`, `variation`, `model`, `render`. Ports carry 
 
 ## Generation contract
 
-- `procedural`: runs in the browser (`runGeneration`); no network.
+- `procedural`: runs in the browser (`runGeneration`). Cross-stacked housing prompts use a reusable three-tier layout recipe with bounded bar length, depth, floor count, and court clearance. The same recipe generates the featured Interlace Study and runs on a fresh prompt.
 - Hosted provider (optional, **unverified live**): `tripo` (v3) is the only one (ADR-018), implementing `HostedProvider` (`create` / `status` / `cancel`, plus label, approximate cost label, `supportsCancel`, asset-host allowlist, size cap, `config(env)`). A provider is configured only if its own flag + key and the shared `SIFT_ACCESS_CODE` are set. Routes: `POST /api/generate` (header `x-sift-access-code`; body `provider`, `confirmSpend: true`), `GET|DELETE /api/generate/{taskId}?provider=<id>` (default `tripo`; unknown/removed ids answer 400 `unknown-provider`; normalized status; Tripo has no known cancel, so DELETE answers 501). Removed provider ids in `POST /api/generate` answer 400 `unsupported-provider`, `GET /api/generate/{taskId}/model?provider=<id>` (fresh task lookup, host-allowlisted, size-capped GLB download), `GET /api/providers` (secret-free catalog). The browser polls with backoff using each job's own provider, resumes after reload (re-entering the access code), and stores the GLB locally rather than relying on expiring signed URLs. See ADR-016/017.
 
 ## Security and privacy

@@ -3,7 +3,7 @@ import { computeLayout } from "./geometry";
 import { layoutComplexity } from "./limits";
 
 type Volume = BuildingSpec["volumes"][number];
-type VolumeNumberField = "startFloor" | "floorCount" | "footprintScale" | "offsetX" | "offsetZ" | "rotationDegrees" | "taper";
+type VolumeNumberField = "startFloor" | "floorCount" | "footprintScale" | "offsetX" | "offsetZ" | "headingDegrees" | "rotationDegrees" | "taper";
 
 /** A single, serializable parameter change. Edits are data so they can be stored on nodes and replayed. */
 export type SpecEdit =
@@ -30,6 +30,7 @@ export const LIMITS = {
   footprintScale: { min: 0.1, max: 2, step: 0.05 },
   offsetX: { min: -80, max: 80, step: 1 },
   offsetZ: { min: -80, max: 80, step: 1 },
+  headingDegrees: { min: -180, max: 180, step: 5 },
   rotationDegrees: { min: -180, max: 180, step: 5 },
   taper: { min: -0.5, max: 0.9, step: 0.05 },
   setbackEvery: { min: 1, max: 60, step: 1 },
