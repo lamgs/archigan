@@ -49,3 +49,4 @@ Prioritize projects with plans, sections, or models and explicit permission for
 the intended training use. Record a source URL, asset-level license, project ID,
 and mapping to editable components for each accepted example. Keep related
 views and revisions of a project in the same split.
+See the [architectural precedent shortlist](precedents.md) for proposed studies.

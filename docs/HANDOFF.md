@@ -2,6 +2,12 @@
 
 Append newest entries first. Keep facts in `STATUS.md`; use this log for what changed and what the next agent should do.
 
+## 2026-12-02 — Codex — architectural precedent shortlist
+
+- Added 18 reference projects and proposed editable operations, with The Interlace as the anchor. The first annotation pass is proposed around five projects covering repetition, section, connections, subtraction, and climate.
+- Checks: Markdown whitespace, catalog coverage, and repository link verified. Documentation only.
+- Next: author original studies for the first annotation pass. Verify asset-level permissions before importing publication material and record limitations of the current geometry representation.
+
 ## 2026-12-01 — Codex — expanded editable holdout
 
 - Expanded to nine cases with two image inputs and three briefs that grade geometric constraints across multiple possible layouts. Added seeded model sampling and counting of distinct passing cell layouts.

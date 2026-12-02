@@ -1,6 +1,6 @@
 # Current status
 
-**Updated:** 2026-12-01 (expanded editable ArchiGAN benchmark)
+**Updated:** 2026-12-02 (ArchiGAN precedent shortlist)
 **Research branch:** `archigan/editable-research`
 **Milestone:** All P0 tasks implemented; **P0 gate review completed — PASS with documented exceptions** (below)
 **Overall:** Complete local-first MVP candidate. **By owner decision (2026-10-09), exceptions E1–E4 remain OUTSTANDING and the MVP is NOT declared complete.** Do not mark it complete, and do not start P1 work, until the owner says otherwise.
@@ -50,6 +50,8 @@ Record anything that stops or limits work here (with the date and what would unb
 | 2026-10-09 | `vercel.com` / `api.vercel.com` are unreachable and no Vercel token is available. | Build logs and the deployed app (behind Deployment Protection) cannot be inspected by the agent; deploy health is inferred from GitHub commit statuses only. | An authorized Vercel identity (`vercel inspect <id> --logs`), or the user pasting logs/errors. |
 
 ## Working now
+
+- **Architectural precedents.** The [editable research shortlist](../training/editable/precedents.md) records 18 reference projects and proposed annotations, starting with The Interlace. Geometry annotations and asset-level rights review are pending.
 
 - **Editable ArchiGAN research.** `training/editable/` validates and compiles rectangular masses, repeated bays, and courtyard voids. Nine holdout cases include two image references and three prompts that permit multiple compliant layouts. The grader measures requested dimensions, geometric constraints, edit preservation, and distinct passing cell layouts across repeated runs. Stock model scores are pending. Hugging Face and ModelScope access returned CONNECT 403, a restricted egress change was not confirmed, and there are no staged checkpoints or visible GPUs here.
 
