@@ -2,6 +2,19 @@
 
 Append newest entries first. Keep facts in `STATUS.md`; use this log for what changed and what the next agent should do.
 
+## 2026-12-02 — Codex — editable benchmark runbook
+
+- Documented compute and package requirements, hosted alternatives, checkpoint staging, image smoke tests, paired stock-model runs, diversity scoring, and fine-tuning prerequisites in `training/editable/BENCHMARK.md`.
+- Checks passed for Bash syntax, benchmark preparation, image-smoke input selection, grading all nine authored references, and eight research tests. No application flows changed.
+- Next: stage both checkpoint snapshots on a GPU machine and run the image smoke tests. Hosted provider execution and live model scores remain unverified.
+
+## 2026-12-02 — Codex — publish research and add original studies
+
+- Fast-forwarded GitHub `main` to `ad2cda4`, including the trainer, benchmark, and precedent shortlist. Verified the remote ref.
+- Added three original studies on the research branch, with six exportable text training records. Tests cover registration outside the holdout, edit preservation, and court, bridge, and canopy geometry. No publication assets were used.
+- Checks: eight Node tests, TypeScript, lint, JSONL export, and whitespace passed.
+- Risk and next step: these examples exercise data preparation. A useful model experiment needs a larger set, image-conditioned examples, and stock checkpoint scores. The current rectangular representation limits the first annotation pass to simplified forms.
+
 ## 2026-12-02 — Codex — architectural precedent shortlist
 
 - Added 18 reference projects and proposed editable operations, with The Interlace as the anchor. The first annotation pass is proposed around five projects covering repetition, section, connections, subtraction, and climate.

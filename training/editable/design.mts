@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+export const designInstruction = "Return only a complete JSON building definition, version 1, units m. " +
+  "Coordinates x and y are the minimum plan corner, base is elevation. " +
+  "Use mass for rectangular solids, court for voids through their named host, and row for repeated solids. " +
+  "Every component needs a stable id. For revisions preserve all unrequested fields and components.";
+
 const coordinate = z.number().min(-2000).max(2000);
 const length = z.number().min(0.1).max(1000);
 const id = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/);

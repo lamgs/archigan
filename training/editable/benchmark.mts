@@ -3,12 +3,7 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { cases, type Case } from "./cases.mts";
-import { compileDesign, designSchema, planSvg } from "./design.mts";
-
-const system = "Return only a complete JSON building definition, version 1, units m. " +
-  "Coordinates x and y are the minimum plan corner, base is elevation. " +
-  "Use mass for rectangular solids, court for voids through their named host, and row for repeated solids. " +
-  "Every component needs a stable id. For revisions preserve all unrequested fields and components.";
+import { compileDesign, designInstruction, designSchema, planSvg } from "./design.mts";
 
 export function grade(test: Case, input: unknown) {
   if (input === undefined) return { id: test.id, status: "missing" };
@@ -69,7 +64,7 @@ if (import.meta.main && action === "prepare" && path) {
   }
   json(join(path, "schema.json"), z.toJSONSchema(designSchema));
   json(join(path, "prompts.json"), cases.map(({ id, brief, source, reference }) => ({
-    id, system, brief, source, image: reference ? id + ".svg" : undefined,
+    id, system: designInstruction, brief, source, image: reference ? id + ".svg" : undefined,
   })));
 } else if (import.meta.main && action === "grade" && path) {
   const outputs = readPredictions(path);

@@ -6,6 +6,9 @@ uses metre-based rectangular solids, repeated bays, and full-height courtyard
 cuts. It compiles to component-labelled solid cells and an SVG plan. A future
 geometry backend can add profile curves, lofts, and Rhino export.
 
+Start with the [benchmark runbook](BENCHMARK.md) for machine requirements,
+checkpoint staging, hosted GPU options, smoke tests, and result reporting.
+
 From the repository root, with the existing Node dependencies installed:
 
 ```sh
@@ -18,16 +21,6 @@ branching pavilions, three revisions, and two reference plans. Three cases
 accept multiple layouts that satisfy geometric constraints. The prompt bundle
 includes the schema and any revision input. Reference answers stay in the
 grader. Keep these cases out of tuning data.
-
-For checkpoint inference, stage the model, its processor files, and a compatible
-PyTorch environment. CairoSVG requires the Cairo shared library. The runner
-rasterizes the reference plan locally and loads checkpoint files only from disk.
-
-```sh
-python -m pip install 'transformers>=5.5,<6' accelerate Pillow CairoSVG
-python training/editable/infer.py /path/to/checkpoint training/runs/editable-benchmark training/runs/predictions.json
-node training/editable/benchmark.mts grade training/runs/predictions.json
-```
 
 Run Qwen3.5-4B and Gemma 4 E4B against the same cases. The grader reports
 missing or invalid outputs, missed requirements, unexpected added components,
@@ -50,3 +43,21 @@ the intended training use. Record a source URL, asset-level license, project ID,
 and mapping to editable components for each accepted example. Keep related
 views and revisions of a project in the same split.
 See the [architectural precedent shortlist](precedents.md) for proposed studies.
+
+## Original training studies
+
+Three original studies apply ideas from The Interlace, SESC Pompéia, and Gando
+Primary School to new briefs. Each provides a creation example and a revision.
+The Interlace study uses perpendicular bars within the current rectangular
+schema. The published project is cited as design inspiration. The examples
+contain original geometry and text.
+
+```sh
+mkdir -p training/runs
+node training/editable/studies.mts > training/runs/precedent-studies.jsonl
+node --test training/editable/*.test.mts
+```
+
+Each JSONL record includes a project ID, split, precedent provenance, and
+user/assistant messages. These six text examples can exercise a tuning data
+pipeline. A useful training run will need a larger, independently reviewed set.
