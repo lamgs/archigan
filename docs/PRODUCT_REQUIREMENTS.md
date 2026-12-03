@@ -4,21 +4,29 @@ This document is the durable, implementation-oriented version of the Sift 2.0 ma
 
 ## Product statement
 
-Sift is an AI-assisted architectural design workspace that transforms natural-language design intent into explorable 3D forms, allowing designers to generate, refine, visualize, and compare building concepts through a connected canvas.
+**Sift** is a local-first architectural design workspace that connects briefs, source images, 3D models, edits and derived views on one canvas. Its provider layer can use local generation, ArchiGAN or other suitable text-to-3D, image-to-3D and image models. **ArchiGAN** is the separate model research program for architectural design from text and 3D reconstruction from images and drawings. Its goal is to train or adapt models that follow architectural briefs and preserve measured design intent. It is independent of xFigura and of the original legacy GAN at runtime.
 
-Sift is an independent project inspired by modern AI design workflows. It is not an official xFigura product or integration, and it does not claim to run the original ArchiGAN model.
+## Core outcomes
 
-## Core outcome
+- **Design from a brief.** Use precedent principles and constraints to generate several architecturally distinct options, inspect real geometry, branch an edit and export the selected version.
+- **Reconstruct from evidence.** Use a photo, plan or several observed views to reconstruct a building. Carry measured dimensions and inferred geometry separately. A reviewer can inspect, correct and export the model.
+- **Visualize and revise.** Keep an approved model revision as the source for plan, section, elevation and perspective views. Link image-generation or edit branches to their source camera, reference roles and approved model where applicable.
 
-A user can move through this complete workflow:
+## Capability map
 
-```text
-Prompt → 3D generation → interactive model → refine / branch → render → export
-```
+This table is the scope authority for the build. Stages and gates are in [Implementation Plan](IMPLEMENTATION_PLAN.md#product-sequence). Task IDs identify the executable backlog.
 
-The output must contain real geometry. Static images, fake progress, unrelated hard-coded models, empty exports, and simulated provider success are not acceptable.
+| Capability | Owner and task | Current evidence | Target behavior |
+| --- | --- | --- | --- |
+| Project canvas, references and comparison | Sift · S1 · P1.03, P1.06 | Local CRUD, typed image and GLB import, and a reference-led courtyard sample | Import licensed or user-supplied images and GLB. Label design evidence, style references and presentation outputs. Give the model and view cards visual priority with a contextual inspector. |
+| Editable architectural model | Sift and ArchiGAN · S2/S4 · P1.07, P1.10, R2 | Validated rectangle/circle volumes with some direct controls. Research compiler uses rectangular cells. Standalone oblique Blender study. | Named parts, arbitrary headings, non-orthogonal footprints, court voids and scoped revisions. Keep mesh assets and editable components distinguishable. Exact native CAD exchange is a later proof. |
+| Plan, cut section, elevation and aerial | Sift · S2 · P1.07 | Camera presets and offscreen PNGs | Persist cameras and section plane. First deliver plan, cut section and aerial from a single revision. Treat an elevation as an uncut orthographic view and keep source units tied to geometry. |
+| Architectural image generation and edits | Sift · S3 · P1.08 | Deterministic rendering from local geometry | Generate images from architectural briefs and references, or a captured model view. Start with material/light variations and mask-scoped edits. Compare outputs at the same camera and record provenance. |
+| Text-to-3D and architectural steering | ArchiGAN and Sift · S4 · P1.09, P1.10, R2, R3, R4 | Offline keyword-based geometry, mocked hosted text workflow and unscored research cases | Route text to a supported provider or structured generator. Evaluate architect-reviewed interest, constraints and diversity. Test system instructions and precedent retrieval before adapting weights. |
+| Image-to-3D and evidence-backed reconstruction | ArchiGAN and Sift · S4 · P1.09, P1.10, R5, R6 | Two image references in the research smoke suite. Image-to-mesh and measured reconstruction remain pending. | Support photo or plan reference and then observed multi-view input. Show scale, uncertainty and editable parts or mesh capabilities. Compare against withheld plans, views and dimensions. |
+| Export, restore and real-account verification | Sift · P0 baseline, S1–S4 | Local PNG/GLB, IndexedDB, migrations, mocked Tripo lifecycle | Preserve source artifacts, accepted revisions, camera and units across reload and exports. Track provider jobs separately and verify live routes with a real account before marking them verified. |
 
-## MVP requirements
+## P0 baseline requirements
 
 ### Projects and canvas
 
@@ -101,9 +109,9 @@ Detailed target contracts and migration rules live in `ARCHITECTURE.md`.
 ## Explicit exclusions
 
 - Video generation.
-- General text-to-image, image editing, or upscaling platforms.
-- Model training, dataset collection, custom GAN/diffusion pipelines, or proprietary-data dependency.
-- BIM documentation, full CAD/NURBS, structural engineering, code compliance, or fabrication guarantees.
+- General-purpose media tooling. Architectural visualization and scoped image-generation/edit operations in the capability map are planned Sift workflows.
+- In-product training and corpus collection. Benchmarking and training using rights-cleared data belong under the isolated `training/` package.
+- Construction BIM documentation, a full CAD editor, structural engineering, code compliance, or fabrication guarantees. Native CAD exchange requires a later capability and format test.
 - Rhino, Revit, or Grasshopper plugins.
 - Collaboration/multiplayer, payments/subscriptions, or a broad model marketplace.
 
@@ -122,10 +130,11 @@ The MVP is done only when the following are automated where practical and manual
 9. Mock or live hosted jobs handle task IDs, transitions, errors, assets, and reload accurately; live status is reported separately.
 10. TypeScript, lint, unit/component tests, Playwright journeys, production build, accessibility checks, and key screenshots pass at the milestone gate.
 
-## Secondary scope after MVP
+## Product and research acceptance
 
-- Supabase persistence and asset storage.
-- A second hosted provider such as Tripo.
-- User-uploaded GLB support.
-- More advanced materials, environments, presentation rendering, design history, and side-by-side comparison.
+- **Design interest and precedent fidelity.** Compare valid proposals in blind architect review with plans and neutral geometry, then view styled outputs separately. Test requested relationships and diversity across valid alternatives. A creative design can depart from a precedent's literal dimensions while preserving its explicit principles.
+- **Reconstruction accuracy.** Register withheld plans or camera views and check footprint and silhouette overlap, dimensions where source scale is known, angles, floor/part counts and court/adjacency relationships. Report uncertainty for hidden or unmeasured areas.
+- **Edit preservation and workflow.** Validate same-revision views, independent part changes, strict mask behavior, project restore, and export scale. Record failures, retries, time and cost. Run application checks when product code changes.
+
+See [implementation gates](IMPLEMENTATION_PLAN.md) for delivery order. Sync, richer presentation and broader integrations follow the core study.
 

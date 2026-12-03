@@ -3,6 +3,7 @@
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import type { BuildingSpec, DesignNodeType } from "@/lib/contracts";
 import { NODE_PORTS } from "@/lib/graph";
+import type { CameraPreset } from "@/lib/viewer";
 import { NODE_LABELS } from "@/lib/workflow";
 import { RenderThumbnail, StudyThumbnail } from "./study-thumbnail";
 
@@ -16,6 +17,7 @@ export type StudioNodeData = {
   summary: string;
   thumbnailSpec?: BuildingSpec;
   thumbnailAsset?: string;
+  onInspectMesh?: (id: string, preset: CameraPreset) => void;
   nextTypes: DesignNodeType[];
   onText: (id: string, value: string) => void;
   onAdd: (sourceId: string, type: DesignNodeType) => void;
@@ -26,7 +28,7 @@ export type StudioNodeData = {
 
 export type StudioFlowNode = Node<StudioNodeData, "studio">;
 
-const EYEBROW: Record<DesignNodeType, string> = { prompt: "Intent", generation: "Generate", variation: "Direct", model: "Model", render: "Render" };
+const EYEBROW: Record<DesignNodeType, string> = { prompt: "Intent", generation: "Generate", variation: "Direct", model: "Model", render: "Render", reference: "Image", "imported-model": "3D mesh" };
 const STATUS_LABEL = { ready: "Ready", stale: "Out of date", pending: "Needs render", blocked: "Waiting" } as const;
 
 const GLYPHS: Record<DesignNodeType, React.ReactNode> = {
@@ -34,6 +36,8 @@ const GLYPHS: Record<DesignNodeType, React.ReactNode> = {
   generation: <path d="M8 2l1.6 4.4L14 8l-4.4 1.6L8 14l-1.6-4.4L2 8l4.4-1.6z" />,
   variation: <path d="M4 3v4a3 3 0 0 0 3 3h5M4 3L2 5m2-2l2 2M12 7l2 3-2 3" />,
   model: <path d="M8 2l5 2.8v6.4L8 14l-5-2.8V4.8zM8 8.4V14M3 4.8l5 3.6 5-3.6" />,
+  reference: <path d="M2 3h12v10H2zM2 11l4-4 3 3 2-2 3 3M11 6h.1" />,
+  "imported-model": <path d="M8 2l5 2.8v6.4L8 14l-5-2.8V4.8zM8 8.4V14M3 4.8l5 3.6 5-3.6" />,
   render: <path d="M2 5h2.5l1-1.5h5L11.5 5H14v8H2zM8 11.2a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z" />,
 };
 
@@ -44,6 +48,8 @@ export function NodeGlyph({ type }: { type: DesignNodeType }) {
 
 export function StudioNode({ id, data, selected }: NodeProps<StudioFlowNode>) {
   const ports = NODE_PORTS[data.type];
+  const imported = data.type === "reference" || data.type === "imported-model";
+  const label = typeof data.params.label === "string" ? data.params.label : "";
   const editable = data.type === "prompt" || data.type === "variation";
   const showRun = data.type === "generation";
   const showRender = data.type === "render" && data.status !== "blocked";
@@ -60,9 +66,9 @@ export function StudioNode({ id, data, selected }: NodeProps<StudioFlowNode>) {
         <em className={`status status--${data.status}`} title={data.message}>{STATUS_LABEL[data.status]}</em>
       </header>
       <div className="studio-node__body">
-        <h2>{NODE_LABELS[data.type]}{typeof data.params.label === "string" && data.params.label ? <small className="node-label"> · {data.params.label}</small> : null}</h2>
+        <h2>{imported && label ? label : NODE_LABELS[data.type]}{!imported && label ? <small className="node-label"> · {label}</small> : null}</h2>
         {data.thumbnailSpec && !editable && <StudyThumbnail spec={data.thumbnailSpec} />}
-        {data.thumbnailAsset && <RenderThumbnail storageKey={data.thumbnailAsset} />}
+        {data.thumbnailAsset && <RenderThumbnail storageKey={data.thumbnailAsset} alt={imported ? label : undefined} reserve={imported} />}
         {editable ? (
           <div className={data.thumbnailSpec ? "studio-node__refinement" : undefined}>
             {data.thumbnailSpec && <StudyThumbnail spec={data.thumbnailSpec} />}
@@ -79,6 +85,13 @@ export function StudioNode({ id, data, selected }: NodeProps<StudioFlowNode>) {
           </div>
         ) : (
           <p>{data.status === "blocked" || data.status === "pending" ? data.message : data.summary}</p>
+        )}
+        {data.type === "imported-model" && data.onInspectMesh && (
+          <div className="node-next nodrag" role="group" aria-label="Inspect model views">
+            <button type="button" onClick={() => data.onInspectMesh?.(id, "axonometric")}>Open 3D</button>
+            <button type="button" onClick={() => data.onInspectMesh?.(id, "top")}>Top</button>
+            <button type="button" onClick={() => data.onInspectMesh?.(id, "front")}>Front</button>
+          </div>
         )}
         {(showRun || showRender || showBranch) && (
           <div className="studio-node__actions">

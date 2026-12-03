@@ -1,4 +1,5 @@
 import type { SiftProjectV2 } from "./contracts";
+import { hasStudyContent } from "./import-assets";
 import { INTERLACE_BRIEF } from "./typologies";
 import { runGeneration, type FlowGraph } from "./workflow";
 
@@ -45,7 +46,7 @@ export function projectPrompt(project: SiftProjectV2) {
 }
 
 export function isBlankProject(project: SiftProjectV2) {
-  return projectPrompt(project) === "";
+  return !hasStudyContent(project.graph);
 }
 
 /** The default four-node workflow: prompt -> generation -> variation -> model. */

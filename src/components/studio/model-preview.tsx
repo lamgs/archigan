@@ -7,6 +7,7 @@ import { Box3, MathUtils, Object3D, OrthographicCamera, PerspectiveCamera, Spher
 import type { OrbitControls as OrbitControlsType } from "three/examples/jsm/controls/OrbitControls.js";
 import type { BuildingSpec, Provider, ViewerSettings } from "@/lib/contracts";
 import { computeLayout } from "@/lib/geometry";
+import { disposeImportedModel } from "@/lib/inspect-import";
 import { countObjectTriangles, layoutComplexity, MESH_LIMITS } from "@/lib/limits";
 import { probeGpu } from "@/lib/render-image";
 import { BACKGROUND_COLORS } from "@/lib/render-settings";
@@ -15,7 +16,7 @@ import { describeSpec } from "@/lib/typologies";
 import { ViewerBoundary, ViewerFallback } from "./viewer-fallback";
 import { CAMERA_PRESETS, DEFAULT_VIEWER_SETTINGS, MODE_LABELS, PERSPECTIVE_FOV, PRESET_LABELS, VIEW_MODES, metricsFromSize, presetPose, sceneMetrics, type CameraPreset, type SceneMetrics, type ViewMode } from "@/lib/viewer";
 
-export type HostedPreview = { blob: Blob; label: string };
+export type HostedPreview = { blob: Blob; label: string; filename?: string; local?: boolean };
 type LoadedHosted = { blob: Blob; object: Object3D; metrics: SceneMetrics };
 
 type RigHandle = { frame: () => void; orbit: (azimuth: number, polar: number) => void; zoom: (factor: number) => void };
@@ -185,11 +186,13 @@ export function ModelPreview({ spec: specProp, hosted, provider, stale = false, 
   useEffect(() => {
     if (!hostedBlob) return;
     let cancelled = false;
+    let scene: Object3D | undefined;
     void (async () => {
       try {
         const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
         const gltf = await new GLTFLoader().parseAsync(await hostedBlob.arrayBuffer(), "");
-        if (cancelled) return;
+        if (cancelled) { disposeImportedModel(gltf.scene); return; }
+        scene = gltf.scene;
         const box = new Box3().setFromObject(gltf.scene);
         const raw = box.getSize(new Vector3());
         if (!Number.isFinite(raw.x + raw.y + raw.z) || raw.x + raw.y + raw.z === 0) throw new Error("empty");
@@ -202,10 +205,11 @@ export function ModelPreview({ spec: specProp, hosted, provider, stale = false, 
         setLoaded({ blob: hostedBlob, object: holder, metrics });
         setHostedError(null);
       } catch {
-        if (!cancelled) { setLoaded(null); setHostedError("This hosted model is too detailed (or not readable) to preview here. You can still download the GLB."); }
+        if (scene) { disposeImportedModel(scene); scene = undefined; }
+        if (!cancelled) { setLoaded(null); setHostedError("This model is too detailed or unreadable to preview here. You can still download the GLB."); }
       }
     })();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; if (scene) disposeImportedModel(scene); };
   }, [hostedBlob]);
   const hostedReady = hostedBlob && loaded?.blob === hostedBlob ? loaded : null;
   const showHosted = Boolean(hostedBlob);
@@ -232,7 +236,7 @@ export function ModelPreview({ spec: specProp, hosted, provider, stale = false, 
   };
 
   const exportGlb = async () => {
-    if (hosted) { download(hosted.blob, "sift-hosted-model.glb"); setExportState("complete"); return; }
+    if (hosted) { download(hosted.blob, hosted.filename ?? "sift-hosted-model.glb"); setExportState("complete"); return; }
     if (!spec) return;
     if (!complexity.ok) { setExportState("error"); return; }
     setExportState("exporting");
@@ -279,9 +283,9 @@ export function ModelPreview({ spec: specProp, hosted, provider, stale = false, 
         </div>
       </div>
 
-      <div className="preview-panel__canvas" ref={canvasWrap} tabIndex={0} role="application" aria-label="3D viewport. Arrow keys orbit, plus and minus zoom, F frames the model." onKeyDown={onKeyDown} onWheel={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
+      <div className="preview-panel__canvas" ref={canvasWrap} data-mesh-ready={hostedReady ? "true" : undefined} tabIndex={0} role="application" aria-label="3D viewport. Arrow keys orbit, plus and minus zoom, F frames the model." onKeyDown={onKeyDown} onWheel={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
         {!webglSupported ? (
-          <ViewerFallback title="3D preview unavailable" message="This browser or device cannot create a WebGL context, so the 3D view and PNG renders are disabled. Your project, inspector edits, and GLB download still work." actions={spec && complexity.ok ? [{ label: "Download GLB", onClick: () => void exportGlb() }] : []} />
+          <ViewerFallback title="3D preview unavailable" message="This browser or device cannot create a WebGL context, so the 3D view and PNG renders are disabled. Your project, inspector edits, and GLB download still work." actions={hosted || (spec && complexity.ok) ? [{ label: "Download GLB", onClick: () => void exportGlb() }] : []} />
         ) : !complexity.ok && !showHosted ? (
           <ViewerFallback title="Model too complex to preview" message={complexity.message ?? "This building exceeds the preview limits."} />
         ) : (
@@ -302,10 +306,9 @@ export function ModelPreview({ spec: specProp, hosted, provider, stale = false, 
           </>
         )}
         <div className="preview-panel__caption">
-          {showHosted ? <><span>{hosted?.label}</span><span>not editable</span><span>unverified</span></> : <><span>{summary.levels} levels</span><span>{summary.volumes} {summary.volumes === 1 ? "volume" : "volumes"}</span><span>{summary.footprint}</span></>}
+          {showHosted ? <><span>{hosted?.label}</span><span>{hosted?.local ? "View and export" : "not editable"}</span>{!hosted?.local && <span>unverified</span>}</> : <><span>{summary.levels} levels</span><span>{summary.volumes} {summary.volumes === 1 ? "volume" : "volumes"}</span><span>{summary.footprint}</span></>}
         </div>
-        <span className="provider-chip"><i /> {provider === "procedural" ? "Local fallback" : `${providerLabel(provider)} preview`}</span>
-        <p className="viewer-hint" aria-hidden="true">Drag orbit · right-drag pan · wheel zoom · arrows/+/−/F by keyboard</p>
+        {provider !== "procedural" && !hosted?.local && <span className="provider-chip"><i /> {providerLabel(provider)} preview</span>}
       </div>
 
       <div className="preview-panel__actions">
@@ -319,7 +322,7 @@ export function ModelPreview({ spec: specProp, hosted, provider, stale = false, 
       {pngError && <p className="preview-panel__note" role="alert">{pngError}</p>}
       {exportState === "error" && !complexity.ok && <p className="preview-panel__note" role="alert">GLB export was blocked because the model exceeds the complexity limit.</p>}
       {hostedError && <p className="preview-panel__note" role="alert">{hostedError}</p>}
-      {showHosted && <p className="preview-panel__note">Hosted mesh ({hosted?.label.replace(/ GLB$/, "")}) — a fixed model, not editable geometry. Hosted generation is unverified against a live account.</p>}
+      {showHosted && !hosted?.local && <p className="preview-panel__note">Hosted mesh ({hosted?.label.replace(/ GLB$/, "")}) — a fixed model, not editable geometry. Hosted generation is unverified against a live account.</p>}
       {stale && <p className="preview-panel__note" role="status">Showing the last generated model — the prompt has changed since. Run the Generation node again.</p>}
       {layout.warnings.length > 0 && <p className="preview-panel__note" role="status">{layout.warnings[0]}</p>}
       <p className="preview-panel__note">Concept massing only — not BIM, engineering, or construction geometry.</p>

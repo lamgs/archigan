@@ -40,7 +40,7 @@ export function parseProjectJson(text: string, newId: () => string, takenIds: st
     warnings.push("A project with this id already exists, so the import was saved as a copy.");
   }
   const lost = missingAssets(project);
-  if (lost > 0) warnings.push(`${lost} image/model file${lost === 1 ? "" : "s"} are not included in backups; re-run renders or hosted generations if you need them.`);
+  if (lost > 0) warnings.push(`${lost} image/model file${lost === 1 ? "" : "s"} are not included in backups; reimport source files or re-run outputs to recover them.`);
   const check = siftProjectV2Schema.safeParse(project);
   return check.success ? { ok: true, project: check.data, warnings } : { ok: false, error: check.error.issues[0]?.message ?? "The project data is invalid." };
 }

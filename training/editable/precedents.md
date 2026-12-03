@@ -1,6 +1,6 @@
 # Architectural precedents for ArchiGAN
 
-Use The Interlace as the anchor for a collection of architectural operations that can be represented and edited. The first annotation pass is proposed around The Interlace, Seattle Central Library, SESC Pompéia, Chichu, and Gando. Together they cover repetition, program in section, connections, subtraction, and climate.
+Use The Interlace as the anchor for a collection of architectural operations that can be represented and edited. The first annotation pass is proposed around The Interlace, Seattle Central Library, SESC Pompéia, Chichu, and Gando. Together they cover repetition, program in section, connections, subtraction, and climate. R4 should record asset-level rights, source evidence, operations and split assignment. Use the [benchmark protocol](BENCHMARK.md#planned-comparison-beyond-the-smoke-suite) to separate precedents used for conditioning from held-out reconstruction evidence.
 
 ## First annotation pass
 

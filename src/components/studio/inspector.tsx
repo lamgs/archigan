@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { BuildingSpec, DesignNode, Provider } from "@/lib/contracts";
+import type { Artifact, BuildingSpec, DesignNode, Provider } from "@/lib/contracts";
 import { BACKGROUNDS, LIGHTING, RESOLUTIONS, type RenderSettings, type ResolutionId } from "@/lib/render-settings";
 import { LIMITS, type SpecEdit } from "@/lib/spec-edit";
 import { CAMERA_PRESETS, MODE_LABELS, PRESET_LABELS, VIEW_MODES } from "@/lib/viewer";
@@ -9,6 +9,7 @@ import type { GenerationJob } from "@/lib/contracts";
 import { describeJob, isActiveJob } from "@/lib/hosted";
 import { isHostedProvider, isSupportedProvider, providerLabel, providerSupportsCancel, type ProviderCatalog } from "@/lib/provider-meta";
 import { ProviderPicker } from "./provider-picker";
+import { REFERENCE_ROLES } from "@/lib/import-assets";
 import { INTERPRETER_HELP } from "@/lib/typologies";
 import { NODE_LABELS, type LineageEntry } from "@/lib/workflow";
 
@@ -188,6 +189,8 @@ function HostedSection({ provider, catalog, state, onAccessCode, onCancel, onDow
 
 type Props = {
   node?: DesignNode;
+  imported?: Artifact;
+  onReferenceRole?: (role: string) => void;
   spec?: BuildingSpec;
   blockedMessage?: string;
   provider: Provider;
@@ -212,7 +215,8 @@ type Props = {
   onDeleteNode: () => void;
 };
 
-export function Inspector({ node, spec, blockedMessage, provider, catalog, revisionCount, versions, onRestore, collapsed, error, onToggle, onProvider, onEdit, onClearEdits, render, canRender, onRenderSetting, onRender, hosted, onAccessCode, onCancelJob, onDownloadHosted, onDeleteNode }: Props) {
+export function Inspector({ node, imported, onReferenceRole, spec, blockedMessage, provider, catalog, revisionCount, versions, onRestore, collapsed, error, onToggle, onProvider, onEdit, onClearEdits, render, canRender, onRenderSetting, onRender, hosted, onAccessCode, onCancelJob, onDownloadHosted, onDeleteNode }: Props) {
+  const importedParts = Array.isArray(imported?.metadata.parts) ? imported.metadata.parts.filter((part): part is string => typeof part === "string") : [];
   const editable = node && (node.type === "generation" || node.type === "variation") && spec;
   return (
     <aside className={`inspector ${collapsed ? "is-collapsed" : "is-open"}`} aria-label="Node inspector">
@@ -253,6 +257,22 @@ export function Inspector({ node, spec, blockedMessage, provider, catalog, revis
             </fieldset>
           )}
           {node && (node.type === "generation" || node.type === "variation") && !spec && <p className="inspector__hint">{blockedMessage || "Run the generation to unlock geometry controls."}</p>}
+          {node?.type === "reference" && imported && (
+            <fieldset>
+              <legend>Source image</legend>
+              <p className="inspector__hint">{String(imported.metadata.filename)} · {String(imported.metadata.width)} × {String(imported.metadata.height)} px</p>
+              <SelectField label="Reference role" value={REFERENCE_ROLES.find((role) => role === node.params.role) ?? REFERENCE_ROLES[0]} options={REFERENCE_ROLES} onChange={(role) => onReferenceRole?.(role)} />
+            </fieldset>
+          )}
+          {node?.type === "imported-model" && imported && (
+            <fieldset>
+              <legend>Source model</legend>
+              <p className="inspector__hint">{String(imported.metadata.filename)} · GLB mesh</p>
+              <p className="inspector__hint">View and export the original mesh. Geometry editing is available on procedural models.</p>
+              {Array.isArray(imported.metadata.dimensions) && <p className="inspector__hint">Bounds (X × Y × Z) {imported.metadata.dimensions.map((value) => Number(value).toFixed(1)).join(" × ")} m</p>}
+              {importedParts.length > 0 && <details><summary>Named parts ({importedParts.length})</summary><ul>{importedParts.map((part, i) => <li key={i}>{part}</li>)}</ul></details>}
+            </fieldset>
+          )}
           {node?.type === "model" && <p className="inspector__hint">This node displays the upstream model. Edit geometry on its Generation or Variation node; camera presets and display modes are in the viewer toolbar.</p>}
           {node?.type === "render" && <RenderPanel state={render} canRender={canRender} onSetting={onRenderSetting} onRender={onRender} />}
           {node && (

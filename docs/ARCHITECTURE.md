@@ -1,6 +1,6 @@
 # Architecture and data contracts
 
-This document describes what is **implemented** (updated at P0.21). Open work is tracked in `STATUS.md` and `TASKS.md`; decisions and their reasons are in `DECISIONS.md`.
+This document describes the implemented P0 and S1 foundations and the planned S2–S4 boundaries. [Product Requirements](PRODUCT_REQUIREMENTS.md#capability-map) define capabilities, [Implementation Plan](IMPLEMENTATION_PLAN.md) defines delivery order, and [Decisions](DECISIONS.md) record the rationale.
 
 ## System shape
 
@@ -14,7 +14,7 @@ Browser (Next.js App Router, client-rendered studio)
         ├─ src/lib/storage.ts ─▶ IndexedDB: `sift-projects` (project records) + `sift-assets` (render PNGs, hosted GLBs)
         └─ /api/generate/* ──▶ src/lib/providers/* (server only): provider registry + adapters (Tripo), access-code + rate guard
 
-Legacy PyTorch prototype (repo root): preserved for provenance, disconnected from the product.
+Legacy PyTorch prototype (legacy/): preserved for provenance, disconnected from the product.
 ```
 
 The browser owns project state and procedural generation. Next.js route handlers are the **only** code that may read provider credentials or call paid APIs. UI components never touch IndexedDB or vendor payloads directly.
@@ -92,3 +92,19 @@ Unsupported WebGL, context loss, render errors, over-complex models, unavailable
 - **Component** (Vitest + jsdom): dashboard, inspector, paid-confirm dialog, viewer fallback/boundary.
 - **End-to-end** (Playwright, production build): the ten acceptance scenarios, the featured sample, four responsive widths, axe WCAG A/AA scans; screenshots in `docs/evidence/`.
 - **Provider**: contract tests use mocked HTTP; live smoke tests are manual and opt-in because they consume credits.
+
+## S1 reference-led board
+
+`reference` and `imported-model` nodes carry immutable `reference-image` and `model-glb` artifacts. A typed reference edge records visual context. The image role is board metadata, so changing its role leaves the source bytes intact. Sift validates self-contained GLBs and raster images before writing bytes through the storage adapter. The imported model uses presentation-only viewer transforms and exports the original file with names, metre scale and axes preserved. Sample assets are copied to project-local keys. Local restore reads those copies even if the bundled assets are unavailable. JSON backups retain metadata.
+
+## Planned S2–S4 extensions
+
+| Stage | Boundaries |
+| --- | --- |
+| S2 · Single-revision views | Persist a source model revision, projection, view matrix, target, camera settings and a cut plane where required. Store rendered images and cut outputs as immutable derived artifacts. A section requires intersection contours and clipping from a declared side. A top or shifted camera supplies a view but cannot stand in for a section. A component fixture has named parts, metre-based profiles with holes, axis and heading, transforms and material IDs. The geometry backend returns viewer meshes and measured sections without changing the artifact identity. |
+| S3 · Geometry-guided image operation | Route architectural image generation/edit requests through a server-side adapter and jobs. Receive explicit structure, style and mask roles plus a saved source view when available. Persist image settings and provenance. Use declared compositing for protected pixels. Shape changes go through a geometry revision, and visual edits remain attributable to their geometry source. |
+| S4 · Model operation adapters | Keep provider mesh outputs as their own geometry type. A structured result carries units, stable IDs, transforms, part operations, evidence and assumptions. Validate it through a versioned product adapter before selection. The browser compiles or displays an accepted artifact. It never executes free-form model scripts or imports research model weights. |
+
+Run migrations when persisted types or semantics change, and test restore for historical projects and proposed artifact types. The local provider stays functional offline. Provider credentials remain server-only. Make external transmission and paid execution explicit, retain a user-approved parent revision, and keep recoverable job state separate from immutable output. Store the source model revision, reference and mask IDs, model/version, input hash, camera, unit conventions and settings where relevant. Preserve labels that distinguish imported geometry, hosted meshes, editable components and styled images.
+
+Keep `training/editable/` as the benchmark and post-training sandbox. Export tested structured predictions through the adapter boundary after validating metre scale, edit preservation, unsupported operations and geometry limits. The browser continues to run without research dependencies. [Integration decision](DECISIONS.md#adr-025--prioritize-the-reference-led-architectural-study)

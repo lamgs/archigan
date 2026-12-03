@@ -40,7 +40,7 @@ Official documentation currently exposes asynchronous Text-to-3D preview/refine 
 
 **Status:** accepted, 2026-10-08
 
-Sift borrows xFigura's spatial workflow clarity, not its broad text/image/video/3D scope. Video and unrelated multimodal features are excluded to keep the brief-to-massing loop coherent.
+This records the original P0 boundary. ADR-025 extends the architectural workflow to image references, reconstruction and controlled image generation while retaining the focused product scope.
 
 ## ADR-008 — Master brief defines the MVP gate
 
@@ -158,3 +158,19 @@ Post-train ArchiGAN from an open-weight vision-language checkpoint to generate t
 The Interlace Study uses a local form recipe that a fresh prompt can invoke. Seven bars cross at three elevations and define two open courts. Prompts set the shared bar dimensions and spacing. Users can directly edit individual bar placement and orientation on branches. The original study draws on the cross-stacking strategy of [The Interlace](https://buro-os.com/projects/the-interlace).
 
 The optional `headingDegrees` field extends existing volume records. Missing headings resolve to zero at the geometry boundary, preserving prior saves and their twist with no rewrite or version bump. Older builds can open records but will omit the new orientation in layout. Roll forward to view the authored geometry.
+
+## ADR-025 — Prioritize the reference-led architectural study
+
+**Status:** planning decision, 2026-12-03. Extends ADR-007 for S1–S4 and builds on ADR-023. Existing P0 release exceptions remain open.
+
+Use one approved model revision and derived views as the first product proof. Sift owns the canvas, editing, cameras, artifact lineage and easy access to compatible generation routes. ArchiGAN learns architectural design and evidence-backed reconstruction in the separate research package. Controlled architectural imagery, reference/model import and both generation routes are part of the product direction. The [capability map](PRODUCT_REQUIREMENTS.md#capability-map) governs planned scope.
+
+Start with a local oblique courtyard board and real derived views. Retain Three.js for viewing and first polygon tests. Choose any additional kernel only after an actual cut, Boolean void, unit round-trip and performance probe on shared cases. Keep the retrieved-precedent and system-prompt experiments comparable with the same stock checkpoint. Select post-training targets by repeatable failures on held-out data. Keep native mesh training contingent on a documented gap and suitable data rights. [Build order and alternatives](IMPLEMENTATION_PLAN.md)
+
+## ADR-026 — Keep imported files as source artifacts
+
+**Status:** implemented, 2026-12-03
+
+A self-contained GLB is a mesh with preserved source parts and transforms. It uses the shared Sift viewer and exports its original bytes. Raster references carry an independently editable board role. Sift copies source bytes into IndexedDB before attaching an artifact and uses the same graph, save, undo and restore paths as the procedural board. The original Blender courtyard ships with two framing references and a hero image. These images are bundled Blender views. Model-revision view artifacts begin in S2.
+
+The v2 node and artifact enums extend additively, so existing v1 and v2 records follow their current migration paths. A deployment from before ADR-026 cannot parse projects containing the new types. Those records are preserved in IndexedDB by existing reconciliation, and rolling forward opens them again.

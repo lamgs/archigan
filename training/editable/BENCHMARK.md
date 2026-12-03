@@ -1,5 +1,7 @@
 # Run the editable ArchiGAN benchmark
 
+This procedure runs the current structured smoke suite, which is the first part of R2. The [research sequence](../../docs/IMPLEMENTATION_PLAN.md#research-in-parallel) defines how R2, corpus work, R5 reconstruction and post-training fit together.
+
 This compares the stock Qwen3.5-4B and Gemma 4 E4B instruction checkpoints on the same nine held-out architectural design tasks. The suite covers briefs, image references, and revisions. It scores valid geometry, requested dimensions and relationships, and preservation of components outside the requested edit. The synthetic studies used for training preparation are separate from these nine cases.
 
 ## Choose where to run
@@ -113,3 +115,11 @@ done
 - For a hosted API, create the same JSON object keyed by case ID. Values are the predicted building definitions or the original response string if it cannot be parsed. Rasterize the same SVG references and send the same brief, optional source design, and schema. Feed predictions to the same grader and record API settings.
 - Collect an independent, reviewed training set before tuning. The local study exporter, when available, supplies six examples to smoke-test ingestion. Keep whole project families separate across splits. A first LoRA pilot can target roughly 100–300 reviewed examples covering creation, plan-to-geometry, and edits.
 - The repo does not yet include a LoRA training command for these checkpoints. Once the stock scores and data are ready, use a multimodal supervised fine-tuning recipe for the selected model and rerun the same benchmark against the adapter and its frozen baseline. [TRL multimodal fine-tuning guide](https://huggingface.co/docs/trl/main/training_vlm_sft)
+
+## Planned comparison beyond the smoke suite
+
+1. **Design from text (R2).** Keep the nine cases intact. Add separately versioned arbitrary-heading, irregular footprint, open-court and partial-edit cases. Compare local procedural, direct text-to-mesh and structured routes with matched briefs and an attempt cap. On the structured route, compare plain prompting, architectural steering and retrieved rules with the same checkpoint and seeds.
+2. **Reconstruction (R5).** Compare hosted Tripo, a stock image-to-mesh checkpoint such as TRELLIS.2 if licensed and available, and the structured route. Group single image, multiple observed images and plan-plus-photo results. Preserve original units and registration or label a scale-aligned score explicitly. Score withheld outline/silhouette, dimensions, individual parts and open courts. A generated rear view is a hypothesis; observed rear views can be input evidence or held out for evaluation.
+3. **Review and decide (R3/R6).** Record valid-output rate, diversity, architect preference with neutral views, edit preservation, measured error and uncertainty. Write the unit of cost and latency, every failed attempt, and time to an approved result. Set per-case thresholds before benchmarking from the source precision. Train the structured adapter after choosing the checkpoint and producing rights-cleared, reviewed examples. A separate native mesh tuning run depends on a reproducible failure after stock comparison and suitable calibrated image/geometry data.
+
+These additions are a protocol. The current TypeScript grader consumes structured definitions and compilations. A future mesh scorer needs registration and representation-neutral comparisons, alongside the existing grader. Keep project families and their derivatives together across splits, and exclude held-out projects from retrieval in benchmark runs.

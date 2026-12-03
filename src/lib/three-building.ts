@@ -52,7 +52,7 @@ export function buildBuildingGroup(spec: BuildingSpec, layout: Layout = computeL
     if (band > 0) place(new THREE.Mesh(geometryFor(slab, band, 0.04), glazingMaterial), slab.y + solid + band / 2);
   });
 
-  const ground = new THREE.Mesh(new THREE.BoxGeometry(46, 0.5, 46), new THREE.MeshStandardMaterial({ color: "#5d5a52", roughness: 0.96 }));
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(46, 0.5, 46), new THREE.MeshStandardMaterial({ color: "#c4cedd", roughness: 0.96 }));
   ground.position.y = -0.28;
   ground.receiveShadow = true;
   group.add(ground);

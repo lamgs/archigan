@@ -1,17 +1,23 @@
 # Sift 2.0
 
-Sift is a focused, xFigura-inspired architectural prompt-to-3D workspace. Describe a building, run it into real parametric 3D massing, branch and edit variations on a node canvas, render PNGs, and export a GLB — locally in your browser, with no account. Optional hosted generation (Tripo) is available behind a server-side key.
+Sift is a focused, xFigura-inspired architectural prompt-to-3D workspace. Describe a building, run it into real parametric 3D massing, branch and edit variations on a node canvas, render PNGs, and export a GLB — locally in your browser, with no account. The optional Tripo adapter uses a server-side key and is unverified against a live account.
 
 > **Scope:** conceptual massing for early design. It is not BIM, structural, code-compliance, or fabrication geometry.
 
-## What you can do
+## Direction
 
-- **Prompt → model.** A Prompt node feeds a Generation node; *Run* creates an immutable building specification and a 3D model (terraced tower, twin towers, cylindrical, rotated, or low-rise typologies).
+**Sift** is the workspace for architectural references, editable models, image variants, and inspectable outputs. **ArchiGAN** is the model research program for design from text and reconstruction from images or drawings. The reference-led Oblique Courtyard Study ships with source images and a GLB. Model-derived views, controlled image edits and compatible generation routes follow. See the [capability map](docs/PRODUCT_REQUIREMENTS.md#capability-map), [implementation plan](docs/IMPLEMENTATION_PLAN.md) and [research benchmark](training/editable/BENCHMARK.md).
+
+## What you can do today
+
+- **Prompt → model.** A Prompt node feeds a Generation node; *Run* creates an immutable building specification and a 3D model (terraced tower, twin towers, cylindrical, rotated, low-rise, or cross-stacked typologies).
 - **Edit non-destructively.** The inspector changes footprint, floors, setbacks, taper, twist, facade, roof, and materials. Edits create new revisions; earlier versions stay available.
 - **Branch.** Fork a design into labelled variations (Branch A, Branch B…) that stay visible with their lineage.
+- **Import source files.** Add a PNG, JPEG, WebP or self-contained GLB from the canvas toolbar. Set the image’s role in the inspector. Imported meshes retain original names, transforms and metre scale on export.
 - **View.** Orbit/pan/zoom, camera presets (perspective, axonometric, top, front, right), shaded/clay/glass-concrete/wireframe, focus mode, keyboard controls.
 - **Render and export.** Render nodes produce 1024×1024, 1600×900, or (when the device supports it) 1920×1080 PNGs; the viewer exports a GLB.
-- **Keep everything.** Projects autosave to your browser (IndexedDB) and restore completely, including render images; JSON backup/import is available.
+- **Keep everything.** Projects autosave to your browser (IndexedDB) and restore completely, including local image and model files. JSON backup/import carries project metadata.
+- **Open a reference-led study.** *Oblique Courtyard Study* pairs a six-bar housing model with two Blender source views, saved camera presets and the original GLB download.
 - **Start from the featured sample.** *Interlace Study* opens with seven editable cross-stacked housing bars, two courtyards, two design branches, and a render. Start a fresh model with the **Interlaced bars** prompt and adjust bar dimensions, floors, or court clearance.
 
 ## Quick start
@@ -35,8 +41,8 @@ Browser (Next.js App Router client)
         └── /api/generate/*   ─▶ src/lib/providers/*  server-only provider adapters (Tripo) + spend guard
 ```
 
-- **Immutable artifacts.** Building specs, renders, and hosted GLBs are artifacts; edits create child artifacts linked by revisions. Jobs (execution state) are kept separate.
-- **Typed graph.** Ports have kinds (`prompt`, `building-spec`, `model-glb`, `render-png`); connections are validated (type, duplicate input, cycles).
+- **Immutable artifacts.** Building specs, renders, reference images and GLBs are artifacts; edits create child artifacts linked by revisions. Jobs (execution state) are kept separate.
+- **Typed graph.** Ports have kinds (`prompt`, `building-spec`, `model-glb`, `render-png`, `reference-image`); connections are validated (type, duplicate input, cycles).
 - **Local-first.** All project data lives in the visitor's own browser (per browser profile and site address). There is no cloud sync yet; see *Limitations*.
 - Deeper detail: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md), decisions in [`docs/DECISIONS.md`](./docs/DECISIONS.md).
 
@@ -73,10 +79,10 @@ Sift deploys to Vercel as a standard Next.js app (`vercel.json` pins the framewo
 ## Limitations
 
 - Conceptual massing only; the local interpreter understands a fixed vocabulary of keywords (listed in the app) and ignores other words.
-- Storage is per browser: clearing site data, private browsing, or switching device loses projects unless you downloaded a backup (backups exclude render images and hosted models).
+- Storage is per browser: clearing site data, private browsing, or switching device loses projects unless you downloaded a backup (JSON backups exclude binary images and models).
 - Hosted generation is unverified live, produces non-editable meshes, and cannot cancel running hosted tasks (Tripo has no known cancel).
 - Tested in Chromium on software rendering only; other browsers, mobile GPUs, and the 1920×1080 availability heuristic are not independently verified.
-- Courtyard voids and vertical/grid facade fin detail are not modelled.
+- The procedural editor has limited courtyard and facade controls. Imported GLBs support viewing and export, with component editing scheduled for S2.
 
 ## Independence and provenance
 

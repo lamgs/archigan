@@ -1,161 +1,39 @@
-# Sift 2.0 implementation plan
+# Sift and ArchiGAN implementation plan
 
-This plan is the shared execution sequence for Codex and Claude Code. Read `PRODUCT_REQUIREMENTS.md` for product scope, `STATUS.md` for the current truth, and `TASKS.md` for checkbox-level acceptance criteria.
+Updated 2026-12-03. [Product requirements](PRODUCT_REQUIREMENTS.md#capability-map) own the capability map. This document owns build order and exit gates. [Tasks](TASKS.md) own delivery status, and [Status](STATUS.md) records evidence and blockers. The [xFigura study](XFIGURA_BUILD_PLAN.md) supplies research rationale. The original P0 sequence and sign-off are recorded in Tasks and Status.
 
-## Isolated research track — restored ArchiGAN training
+## Direction and validation
 
-ArchiGAN research lives under `training/`. R1 preserves the restored 32³ voxel trainer as a historical baseline. R2 builds an offline benchmark for editable building definitions and evaluates pretrained text-and-image models. R3 post-trains the selected model against new architectural examples and compares the result to stock checkpoints. Corpus acquisition runs separately and contributes versioned, rights-reviewed snapshots. Sift integration follows model validation.
+**Build around one approved building revision and several trustworthy views.** Sift owns references, artifacts, edits, views and workflow provenance. ArchiGAN research owns architectural generation and reconstruction. Existing providers can supply mesh and image outputs through Sift while research runs independently. Both tracks should measure design interest and fidelity, with different emphasis for creation and reconstruction.
 
-Status labels are intentionally strict: **complete** means the milestone exit gate passed; **partial** means useful implementation exists but required acceptance remains.
+| Option | Evidence and decision |
+| --- | --- |
+| Build the reference-led board and view pipeline first | Sift already has typed graphs, branching, a Three.js viewer, local restore, render artifacts and a hosted GLB loader. An original Blender courtyard with independently editable oblique bars exists as a local fixture. A file-import and view slice uses those foundations and can progress without GPU training, provider credentials or a completed Interlace reconstruction. |
+| Adopt a full CAD kernel now | An isolated Three.js probe successfully extruded a concave profile with a hole, applied a 37° heading, and left rays through the opening unobstructed. Use Three.js for viewing and the first polygon-based fixture. Compare deterministic cut contours and Boolean-heavy cases before adding a kernel. Manifold WASM is a candidate for holes, Booleans and solids. Rhino/Grasshopper remains an authoring and verification option for native curves and CAD exchange. The probe did not test section output, import or large sites. [Three.js loader](https://threejs.org/docs/pages/GLTFLoader.html) · [Manifold cross-sections](https://manifoldcad.org/docs/jsapi/classes/manifold.CrossSection.html) |
+| Start with polished image output only | xFigura's documented Rhino workflow preserves a source view and can carry layer, material and object masks. Use image generation after a saved camera and reference roles exist. Cosmetic quality and geometrical agreement get separate scores. [xFigura workflow evidence](XFIGURA_BUILD_PLAN.md#what-makes-the-demonstrated-outputs-work) |
+| Choose a checkpoint or train from scratch first | The nine-case schema benchmark and eight authored research tests are available. Stock inference, comparative quality and learning gains are pending. Run paired baselines and capture repeatable failures before selecting a checkpoint for post-training. The restored voxel GAN remains a historical baseline. A from-scratch production run would need evidence that existing checkpoints and structured output cannot meet the target, plus a justified dataset and compute budget. [Benchmark](../training/editable/BENCHMARK.md) |
+| Wait for the full Interlace recreation or a live xFigura comparison | The original oblique courtyard can validate Sift's workflow. The built Interlace is a separate evidence-backed reconstruction case. Its source transforms and exact exterior elevations remain incomplete. Public xFigura documentation supports the interaction design, while account-level performance and export checks remain open. [Interlace source register](INTERLACE_RECONSTRUCTION.md) |
 
-## Phase 0 — Repository and shared foundation
+## Product sequence
 
-**Status: complete**
+Stages are acceptance gates, not calendar estimates. S1 delivers the reference-led board and source-file workflow. S2 starts with the bounded editable geometry and its derived views. The current P0 exceptions stay open and still govern any MVP-complete or verified-hosted claims. S1–S2 can be built and tested locally while those checks are pending.
 
-Outcome: agents can resume safely and the legacy research code remains preserved without constraining the modern application.
+| Stage | Tasks and dependency | Exit gate |
+| --- | --- | --- |
+| **S1. Reference-led courtyard** | P1.03 and P1.06. Export the existing Blender study into a portable GLB and verify one metre scale, axis conversion and the part inventory. Add validated image/reference and GLB import with explicit editability labels. Use the selected light board design with a larger model card, grouped outcomes and a contextual inspector. | An original study with real geometry opens as a sample or import. References, model, camera settings and graph restore together. Label the model as mesh or editable components accurately. Desktop and phone layouts expose import, view, and export. |
+| **S2. Derived views and geometry** | P1.07, after S1. Persist named cameras and cut planes. Generate plan, actual cut section and aerial from one revision. First prove a bounded component fixture with a courtyard opening, arbitrary heading and independently editable bar. Add part-ID capture and optional depth only as supported by the chosen image adapter. | In the fixture, a 37° placement or 2 m move produces a child revision. Part and parent invariants pass. All three views cite the same child and show the change. Section output includes cut contours and excludes the correct side of the plane. Export and reopen retain documented units and part transforms. |
+| **S3. Controlled architectural render** | P1.08, after S2. Add one provider-neutral architectural image operation and select one candidate via a small paired test. Organize reference role, mask, edit instruction, view and revision. A local/mocked path verifies the workflow without a paid account. | Create two comparable variants from a saved camera. For a strict material edit, the difference outside the declared mask/feather zone is zero for a same-sized lossless output. Report silhouette drift and approve each version. Live provider behavior requires a real-account smoke test. |
+| **S4. Multiple generation routes** | P1.09 after S1, with paid-path verification before live claims. P1.10 after S2 and compatible research evidence. Expose supported text-to-mesh and image-to-mesh routes, then add structured design/reconstruction results through a versioned adapter. Use the same source, job, inspect, branch and export conventions throughout. | Text and image workflows are tested separately. View and export results with their declared geometry and evidence limits. A structured result supports independent edits. One measured reconstruction is evaluated on held-out evidence. Existing local projects continue to open offline. |
 
-- Inspect the original PyTorch repository and Git state.
-- Establish Next.js/TypeScript structure and versioned shared contracts.
-- Add shared agent rules, product requirements, architecture, decisions, tasks, current status, and handoff log.
-- Record that the original model/data are unavailable and no new training pipeline is in scope.
-- Establish reproducible install, test, lint, audit, and build commands.
+Cloud sync, a broad provider catalog, richer presentation and native CAD integrations follow the validation of the core study. The selected workflow is an architectural design workspace. Training and corpus acquisition belong in research.
 
-Exit gate: a new agent can identify scope, current state, next task, validation commands, and handoff protocol without reconstructing the conversation.
+## Research in parallel
 
-## Phase 1 — Functional 3D foundation
+Keep offline geometry fixtures, import/restore, known-answer scoring and pipeline smoke tests executable with staged inputs. Use external access for publication and rights research, real provider trials, checkpoint staging and hosted GPU runs where needed. Carry source records, pinned checkpoint snapshots and run manifests across that boundary so local scoring is reproducible.
 
-**Status: partial — baseline vertical slice works**
+1. **R2 + R5 baseline.** Run the existing smoke suite on Qwen3.5-4B and Gemma 4 E4B when weights and GPU are staged. Extend the suites with oblique placement, irregular profiles and a source-registered reconstruction fixture. Use a common structured grader for structured outputs and representation-neutral geometry metrics for mesh outputs. Compare procedural, direct mesh and structured routes on the same briefs and attempt budgets. Pin checkpoint revisions, inputs, settings, runtimes and results.
+2. **R4 precedent corpus.** Annotate rights-cleared examples by architectural operations and evidence, with stable IDs and project-level splits. Use the original courtyard for controlled regression and the published Interlace as a calibrated research case as source work allows. If Interlace is a holdout, omit its source materials and close derivatives from tuning and retrieval for that evaluation.
+3. **R3 targeted post-training.** Compare plain prompting, architect steering and allowed precedent retrieval before tuning. Select the structured checkpoint based on repeatable failures and resource/licensing checks. Train on reviewed text/image-to-assembly examples and scoped revisions, then measure against the same frozen baseline.
+4. **R6 native image-to-mesh tuning.** Start only if a stock reconstruction adapter shows a reproducible architecture-specific gap and available licensed geometry with calibrated views can address it. Preserve the stock run as a control. Compare raw geometry before texture, then report render quality. The native mesh track and structured track can ship independently through the same Sift interfaces.
 
-Outcome: a credential-free path produces real architecture, displays it interactively, and exports real artifacts.
-
-Delivered baseline:
-
-- Deterministic prompt-derived `MassingSpec`.
-- R3F geometry, lighting, ground/grid context, orbit/pan/zoom/reset.
-- Client PNG capture and GLB serialization.
-- Three prompt presets and unit coverage for deterministic mapping.
-
-Remaining gate work:
-
-- Replace/extend `MassingSpec` with a versioned `BuildingSpec` supporting rectangular/cylindrical footprints, multiple volumes, podium/tower, offsets, taper, setbacks, facade, roof, and materials.
-- Produce three genuinely distinct typologies, not merely parameter variations of stacked boxes.
-- Add bounds-based framing, explicit invalid-geometry handling, camera presets, and a reopen-validation test for GLB.
-- Add WebGL error boundary/fallback and mesh complexity limits.
-
-Exit gate: all Phase 1 requirements in `TASKS.md` pass for terraced tower, twin towers, and cylindrical/rotated tower.
-
-## Phase 2 — Canvas and product shell
-
-**Status: partial**
-
-Outcome: the complete design process is organized on an understandable infinite canvas.
-
-Delivered baseline:
-
-- React Flow canvas with movable connected lifecycle nodes, dotted grid, controls, minimap, and selection states.
-- Responsive shell, sample rail, prompt dock, save status, and persistent 3D preview.
-
-Remaining gate work:
-
-- Project dashboard with new/open/rename/delete/sample flows.
-- Add/select/pan toolbar and contextual node menu.
-- Prompt, generation, model, render, and variation nodes with typed ports and validated connections.
-- Resizing where useful, collapsible properties inspector, and expanded model focus mode.
-- Separate the model artifact into a meaningful model node rather than a permanently detached preview panel.
-- Persist/restore React Flow viewport as well as graph topology.
-
-Exit gate: project creation through canvas navigation works without hidden developer knowledge, and the graph represents executable artifact relationships rather than decoration.
-
-## Phase 3 — Parametric editing, prompt interpretation, and branching
-
-**Status: partial**
-
-Outcome: users can control architecture directly and create non-destructive design lineages.
-
-Delivered baseline:
-
-- Constrained keyword parser for floor range, proportion, twist, terraces, courtyard, and material.
-- Additive refinement field that regenerates deterministic geometry.
-
-Remaining gate work:
-
-- Runtime-validated canonical `BuildingSpec`, `Artifact`, `GenerationJob`, `DesignNode`, and `DesignRevision` contracts plus persisted-schema migration.
-- Contextual parameter inspector for dimensions, floor count/height, volumes, setbacks, rotation, taper, facade, roof, and materials.
-- Explicitly constrained local-language capability copy.
-- Optional server-only Anthropic interpreter producing validated specifications; app remains complete without it.
-- Non-destructive variation command: create child spec/artifact/node, retain source, render lineage, branch twice, and restore after reload.
-- Undo/redo or equivalent safe recovery for graph/spec edits.
-
-Exit gate: direct parameter edit and prompt refinement both produce observable child geometry while the parent remains available; two branches survive reload.
-
-## Phase 4 — Hosted pretrained generation
-
-**Status: partial — server create adapter only; live behavior unverified**
-
-Outcome: configured users can generate hosted GLB assets safely without vendor coupling or secret exposure.
-
-Delivered baseline:
-
-- Server-only hosted-provider request adapter (originally Meshy; Tripo only since ADR-018) and provider-status endpoint.
-- Environment gating, request validation, server-only secret handling, and honest unverified status.
-
-Remaining gate work:
-
-- Protect paid endpoint against unauthorized use and require explicit provider/credit confirmation.
-- Provider-neutral job adapter for create, retrieve/stream, supported cancellation, timeout, rate limit, and normalized errors.
-- Persist task ID and status across reload; show real progress and recovery actions.
-- Ingest completed GLB into the shared viewer and IndexedDB asset store before signed URL expiry.
-- Add mocked lifecycle tests from documented contracts.
-- With a supplied paid key, run and document a live preview/refine smoke test; otherwise retain “unverified.”
-
-Exit gate: mocked acceptance passes and the UI never fabricates success. Live verification is separately recorded and is not inferred from mocks.
-
-## Phase 5 — Rendering, artifacts, and persistence
-
-**Status: partial**
-
-Outcome: model, render, and project outputs are durable, reproducible, and presentation-ready.
-
-Delivered baseline:
-
-- Browser project save/load through an IndexedDB adapter.
-- Current-view PNG path and procedural GLB export.
-
-Remaining gate work:
-
-- Artifact store for immutable spec/GLB/PNG outputs, without localStorage blobs.
-- Render nodes bound to model ID, camera, material, lighting, background, and resolution.
-- Camera presets; clay/shaded/wireframe materials; studio/daylight/sunset lighting; grid/axes/shadow toggles.
-- 1024×1024 and 1600×900 exports, with guarded 1920×1080 support.
-- Restore complete graph viewport, nodes, positions, settings, lineage, artifacts, and jobs.
-- Validate downloaded GLB in an independent compatible loader/viewer.
-
-Exit gate: render, export, refresh, and reopen acceptance tests pass for the bundled Terraced Tower Study and its two variations.
-
-## Phase 6 — QA, resilience, and portfolio polish
-
-**Status: partial**
-
-Outcome: Sift is credible for portfolio demonstration and design-partner use.
-
-- Add Playwright journeys for project → generate → edit → branch → render → save → reload → export.
-- Add component tests for loading, empty, invalid geometry, persistence failure, missing credential, rate limit, timeout, and provider failure states.
-- Add WebGL error boundary, informative unsupported-browser fallback, GPU cleanup checks, performance budget, and throttled expensive updates.
-- Complete keyboard/touch accessibility and responsive audits; capture key desktop/focus/mobile screenshots.
-- Finish first-run experience, Terraced Tower Study with two variations/render, and two distinct additional samples.
-- Expand README with architecture, generation behavior, credentials, tests, deployment, independent-project attribution, and honest limitations.
-- Add deploy/rollback/provider-cost runbook.
-
-Exit gate: the ten acceptance scenarios in `PRODUCT_REQUIREMENTS.md` pass, no critical accessibility issue remains, production build/audit are clean, and `STATUS.md` identifies no incomplete MVP requirement.
-
-## Post-MVP sequence
-
-Only after Phase 6 exits:
-
-1. Supabase project/asset sync.
-2. Tripo or another second provider.
-3. GLB import/reference context.
-4. Advanced environments, comparison views, and rendering controls.
-
-Do not expand into excluded video, generalized image tooling, BIM, model training, collaboration, payments, or plugin ecosystems while an MVP gate remains open.
-
+Use blind architect preference plus architectural constraint scores for design, and withheld plan, view and dimension agreement for reconstruction. In both tracks report edit preservation, uncertainty, failed attempts, time and cost per approved result. [Capability acceptance](PRODUCT_REQUIREMENTS.md#product-and-research-acceptance) · [Runbook](../training/editable/BENCHMARK.md)

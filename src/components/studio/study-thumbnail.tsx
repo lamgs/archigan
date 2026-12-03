@@ -74,7 +74,7 @@ export function StudyThumbnail({ spec }: { spec: BuildingSpec }) {
   return <canvas className="studio-node__media studio-node__massing" ref={canvasRef} width={640} height={380} role="img" aria-label="Axonometric massing thumbnail" />;
 }
 
-export function RenderThumbnail({ storageKey }: { storageKey: string }) {
+export function RenderThumbnail({ storageKey, alt = "Saved architectural render", reserve = false }: { storageKey: string; alt?: string; reserve?: boolean }) {
   const [image, setImage] = useState<{ key: string; url: string }>();
   useEffect(() => {
     let active = true;
@@ -90,6 +90,6 @@ export function RenderThumbnail({ storageKey }: { storageKey: string }) {
     };
   }, [storageKey]);
   return image?.key === storageKey
-    ? <img className="studio-node__media" src={image.url} alt="Saved architectural render" draggable={false} />
-    : null;
+    ? <img className="studio-node__media" src={image.url} alt={alt} draggable={false} />
+    : reserve ? <div className="studio-node__media" aria-hidden="true" /> : null;
 }

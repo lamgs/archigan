@@ -1,15 +1,15 @@
 # Current status
 
-**Updated:** 2026-12-02 (Interlace Study)
+**Updated:** 2026-12-03 (S1 reference-led courtyard)
 **Research branch:** `archigan/editable-research`
 **Milestone:** All P0 tasks implemented; **P0 gate review completed — PASS with documented exceptions** (below)
-**Overall:** Complete local-first MVP candidate. **By owner decision (2026-10-09), exceptions E1–E4 remain OUTSTANDING and the MVP is NOT declared complete.** Do not mark it complete, and do not start P1 work, until the owner says otherwise.
+**Overall:** Complete local-first MVP candidate. **By owner decision (2026-10-09), exceptions E1–E4 remain OUTSTANDING and the MVP is NOT declared complete.** S1 delivers the local reference-led courtyard and file import. S2 is the next product stage. Hosted-provider verification and release exceptions are tracked separately.
 
 ## P0 gate review (2026-10-09, commit `a76ad35`)
 
 Verified from a **fresh clone of the remote branch**: `npm ci` → lint clean → `tsc` clean → 194 unit/component tests → production build → `npm audit` 0 vulnerabilities → 25 Playwright tests passed on two consecutive runs; Vercel commit status `success`; working tree clean afterwards.
 
-| Gate criterion (`IMPLEMENTATION_PLAN.md` Phase 6 / `PRODUCT_REQUIREMENTS.md`) | Result | Evidence |
+| Historical P0 gate criterion | Result | Evidence |
 | --- | --- | --- |
 | All 21 P0 tasks checked | Pass | `TASKS.md` |
 | Acceptance scenarios 1–8 | Pass | `e2e/acceptance.spec.ts` + `docs/evidence/` |
@@ -25,7 +25,7 @@ Verified from a **fresh clone of the remote branch**: `npm ci` → lint clean �
 
 **Exceptions the owner must accept before declaring the MVP complete** (each also appears in the blockers table below):
 
-- **E1 — Live Tripo is unverified.** (Originally Meshy; hosted generation is Tripo only since ADR-018.) No real-account call has ever been made; `verified` is hard-wired `false`. The PRD only requires mock/live to be labelled and reported separately, which they are.
+- **E1 — Live Tripo is unverified.** (Originally Meshy; hosted generation is Tripo only since ADR-018.) No real-account smoke test for the current Sift adapter is recorded. The adapter reports `verified: false` and the product labels mock and live jobs separately.
 - **E2 — Real-GPU, Safari/Firefox and mobile-device testing was not done.** Everything ran in headless Chromium on software rendering. Touch interaction was not tested on a touch device (only responsive layouts).
 - **E3 — The deployed app behind Vercel Deployment Protection was not inspected;** deployment health is the GitHub commit status only.
 - **E4 — Minor deviations from the brief:** ~~the “Add” toolbar was a horizontal pill~~ — **resolved 2026-10-09**: it is now a vertical left toolbar; the optional server-side LLM interpreter was not built (ADR-014).
@@ -44,14 +44,16 @@ Record anything that stops or limits work here (with the date and what would unb
 
 | Date | Blocker | Effect | What would unblock it |
 | --- | --- | --- | --- |
-| 2026-10-08 | `platform.tripo3d.ai` and Tripo docs are blocked by the egress proxy; only search snippets were readable. | The Tripo adapter was moved to **v3** from secondary sources (create path, `model` name, `output.model_url`, error codes 2010/2000, asset hosts, no cancel, price ≈ $0.30/model) — all **UNVERIFIED**, implemented leniently. | Allow Tripo docs through the proxy, or run one real task and compare the JSON (DEPLOYMENT smoke test). |
-| 2026-10-09 | No Tripo API key/account in this environment. | No live hosted call has ever been made. Only mocked documented-contract tests exist; `verified` is hard-wired `false`. | A paid `TRIPO_API_KEY` + `TRIPO_ENABLED=true` + `SIFT_ACCESS_CODE` in a trusted environment, then the manual smoke test in `DEPLOYMENT.md`. |
+| 2026-10-09 | Current Sift Tripo adapter has mocked coverage. Public provider docs were located during plan validation, but no real-account smoke test is recorded. | Create/status payload compatibility, live asset recovery and actual cost remain unverified. | A paid `TRIPO_API_KEY` + `TRIPO_ENABLED=true` + `SIFT_ACCESS_CODE` in a trusted environment, then compare observed behavior with the manual smoke test in `DEPLOYMENT.md`. |
 | 2026-10-09 | All WebGL checks ran in headless Chromium on SwiftShader (software rendering) in this container. | Real-GPU frame rates, memory pressure, mobile GPUs, Safari/Firefox, and the `deviceMemory` heuristic for 1920×1080 are untested. | Manual pass on real desktop + mobile devices/browsers; record results here. |
 | 2026-10-09 | `vercel.com` / `api.vercel.com` are unreachable and no Vercel token is available. | Build logs and the deployed app (behind Deployment Protection) cannot be inspected by the agent; deploy health is inferred from GitHub commit statuses only. | An authorized Vercel identity (`vercel inspect <id> --logs`), or the user pasting logs/errors. |
 
 ## Working now
 
+- **Plan aligned.** [Capability map](PRODUCT_REQUIREMENTS.md#capability-map) → [build order and gates](IMPLEMENTATION_PLAN.md) → [tasks](TASKS.md). The Oblique Courtyard board ships with a named-part GLB, bundled Blender views, direct file import, saved camera preset and byte-for-byte GLB export. Model-derived view artifacts follow in S2. The [xFigura review](XFIGURA_BUILD_PLAN.md) records public workflow evidence. Live repeatability and export fidelity remain unverified.
 - **Interlace Study.** Sift’s featured sample uses a prompt-driven recipe for seven cross-stacked housing bars around two open courts. Users can set bar dimensions, floors, and court clearance in the brief and change individual bar orientations in the inspector. The Terraced Tower Study remains in the sample library.
+- **Interlace reconstruction.** The [drawing register and build brief](INTERLACE_RECONSTRUCTION.md) identify the sources for the 31-bar layout, section, support system, and landscape. Exact bar transforms and a dimensioned public elevation set remain unverified. The live viewport and new Paper renders now use the light canvas palette.
+- **Oblique geometry research.** Rhino/Grasshopper supports precise curve and solid authoring. Blender supports procedural mesh generation and presentation. An original standalone Blender study produced six independently editable bars on 0°, 60°, and 120° axes. Harth’s published Interlace template is an approximate comparison reference.
 
 - **Sift canvas-first workspace.** The full-width light-mode board uses image cards for procedural massing and saved renders, with a floating toolbar, a toggleable 3D viewer, and an inspector that follows node selection. At tablet and phone widths the inspector and viewer dock below the board.
 
@@ -63,13 +65,13 @@ Record anything that stops or limits work here (with the date and what would unb
 - **ArchiGAN research training (separate from Sift).** `training/` contains a modern 32³ voxel DCGAN, `.npy`/`.npz`/`.mat` dataset validation, deterministic synthetic buildings, stable logits-based GAN losses, checkpoint/resume, fixed-latent samples, a sampling CLI, packaging, and tests. It is not imported by the Next.js app and does not bundle or collect training data (ADR-022).
 
 - **Contracts and migration.** Canonical v2 schemas (`BuildingSpec`, `Artifact`, `GenerationJob`, `DesignNode`/ports, `DesignRevision`, `SiftProjectV2`), graph connection/cycle validation, lossless v1→v2 migration. Storage writes v2 (`projects-v2`), reads legacy `projects-v1` read-only, preserves unreadable records, saves in one atomic transaction. v1 types and `legacy-fixtures.ts` exist only for migration and its tests.
-- **Geometry.** `computeLayout(BuildingSpec)` (rectangle/circle footprints, podium/tower volumes, offsets, twist, taper, setbacks, roof, glazing, clamping warnings) rendered by `three-building.ts`; `deriveBuildingSpec` maps prompts to five typologies. Preview, GLB export and the massing node all use `BuildingSpec`.
+- **Geometry.** `computeLayout(BuildingSpec)` (rectangle/circle footprints, podium/tower volumes, offsets, twist, taper, setbacks, roof, glazing, clamping warnings) rendered by `three-building.ts`; `deriveBuildingSpec` maps prompts to six typologies. Procedural preview, GLB export and massing nodes use `BuildingSpec`. Imported geometry preserves the source GLB.
 - **Studio.** Dashboard (new/open/rename/delete, samples open as editable copies, autosave badge); typed executable canvas (prompt/generation/variation/model/render nodes, validated wiring, Run creates an immutable artifact + job + revision, stale detection, persisted viewport); contextual inspector with validated geometry edits that always create a new artifact/revision; non-destructive branching with labelled lanes and "Use this version"; graph-level undo/redo (ADR-013).
 - **Viewer and render.** Focus mode, bounds-based framing, five camera presets (three orthographic), display modes, keyboard controls; Render nodes render offscreen at exact sizes and persist PNGs outside the project record; PNG/GLB export.
 - **Persistence.** Everything (graph, viewport, specs, revisions, jobs, settings, render PNGs, hosted GLBs) lives in browser IndexedDB only; JSON backup/import; no cloud sync until P1.01.
 - **Hosted generation (Tripo only, ADR-018; P1.02) — unverified against a live account.** Provider picker with configured/unverified/estimated-cost display, fail-closed config (flag + key + `SIFT_ACCESS_CODE`), shared per-IP/daily limits, paid-confirmation naming Tripo, polling, reload-resume (re-enter access code), GLB ingestion, viewing/download. Cancel only stops waiting (Tripo has no known cancel). Projects saved with removed providers open as Local procedural; their leftover active jobs fail with a readable message. Mocked contract tests only. `POST /api/generate` with `provider: "procedural"` answers `{kind:"local"}` (generation runs in the browser; no key/network).
 - **Robustness.** Explicit UI and recovery for unsupported WebGL, context loss, render errors, over-complex models, storage failure, missing credentials, provider failure; GPU resources are disposed.
-- **Samples.** *Terraced Tower Study* (two branches, self-rendering Render node), Twin Towers, Cylindrical Residence, Spiral Habitat, River Archive.
+- **Samples.** *Interlace Study* is the featured sample. *Terraced Tower Study* (two branches, self-rendering Render node), Twin Towers, Cylindrical Residence, Spiral Habitat, River Archive.
 
 ## Hosted setup tooling
 
@@ -78,8 +80,8 @@ Record anything that stops or limits work here (with the date and what would unb
 ## Known limitations
 
 - Tripo has not been called with a real account; status must remain "unverified". Hosted results are fixed meshes (not editable); variation/render nodes need the Local provider's parametric spec. The access code is held in memory only, so after a reload it must be re-entered to resume polling. Rate limits are per server instance (in-memory).
-- Courtyard voids are not modelled; vertical/grid facades render as ribbon glazing.
-- The viewer's own "PNG" button captures the live canvas at its on-screen size (Render nodes are the resolution-specific path); live viewer settings are not persisted; renders run on the main thread and block briefly at large sizes.
+- The local rectangular/circular compiler has no profile-level Boolean courtyard cut. The Interlace recipe creates open space through bar placement. Vertical/grid facades render as ribbon glazing.
+- The viewer's own "PNG" button captures the live canvas at its on-screen size (Render nodes are the resolution-specific path); material/display settings are persisted and the transient camera pose is not; renders run on the main thread and block briefly at large sizes.
 - Orphaned render assets (superseded renders) are kept until the project is deleted; deleted projects are not recoverable; a blank new project is not persisted until its first Generate (schema requires a prompt).
 - Procedural output is conceptual massing, not BIM, code-compliant, structural, or fabrication geometry.
 - E2E runs only in Chromium on software rendering (SwiftShader); no Firefox/WebKit/mobile or real-GPU coverage; no CI workflow is committed (it would need workflow-scope push permission).
@@ -88,6 +90,12 @@ Record anything that stops or limits work here (with the date and what would unb
 - The restored research trainer is unconditional and fixed at 32³ occupancy grids. It is not yet parameter- or text-conditioned, is not connected to Sift, and cannot consume unrelated open-weight checkpoints. A CPU-only one-epoch synthetic training/checkpoint/sampling smoke run passed on 2026-12-01; useful model quality still requires an appropriately licensed real dataset and substantially longer GPU training.
 
 ## Verification
+
+Reference-led courtyard (2026-12-03): 261 unit/component tests, lint, TypeScript and the production build passed. All 36 Chromium Playwright tests passed, including the three S1 journeys. The source GLB has six named housing assemblies and reopened with a 14 m tier offset after Z-up to Y-up conversion. Khronos glTF Validator reported zero errors and warnings. Sample restore passed with its original bundle URLs blocked.
+
+Plan alignment (2026-12-03): all eight editable research tests passed. An in-memory Three.js probe verified 37° rotation and a concave extrusion with an unobstructed courtyard void. These checks establish a baseline for the proposed slice.
+
+Interlace research and viewport palette (2026-12-03): 261 Vitest tests, lint, production build, and all 33 Chromium Playwright tests passed. Reviewed a screenshot of the running sample.
 
 Interlace Study (2026-12-02): 261 Vitest tests, lint, production build, and all 33 Chromium Playwright tests passed. The sample rendered and reopened with both branches. Its exported GLB retained the orthogonal geometry and passed Khronos validation with zero errors.
 
@@ -101,13 +109,8 @@ Training research (2026-12-01): Python compile/TOML checks; 6/6 pytest tests; CP
 
 Last full run (2026-10-09, fresh clone of the pushed branch after the reference-style redesign): `npm ci` → eslint `--max-warnings=0` clean → `tsc --noEmit` clean → `vitest run` 22 files / 252 tests → production build → 33 Playwright tests → `npm audit` 0 vulnerabilities. All hosted behavior is mocked; Tripo remains unverified live.
 
-## Next action (handoff to the next session)
+## Next action
 
-**Owner decision recorded:** keep E1–E4 outstanding. Nothing is left to build for P0; remaining work is closing exceptions, each of which needs something this environment lacked. Pick up in this order, recording results in the blockers table and a new HANDOFF entry:
+Start **S2 (P1.07)** with a bounded component fixture and stable part IDs. Prove a 37° placement or 2 m move, then generate a plan, actual cut section and aerial from its child revision. Independently, stage Qwen/Gemma checkpoints with GPU access and run R2. R5 defines the observed-view reconstruction comparison. Stock inference and post-training remain unverified.
 
-1. **E1 — live Tripo:** needs a throwaway low-credit `TRIPO_API_KEY` in a trusted environment (never commit it). Run the smoke test in `DEPLOYMENT.md`. Compare the real JSON against `normalizeTripoTask` in `src/lib/providers/tripo.ts` (`output.model_url`, envelope codes, `Expires` handling are unconfirmed) and adjust the adapter/tests; confirm or correct the ≈ $0.30 cost label. Only then consider changing the hard-wired `verified:false`.
-2. **E3 — deployed app:** with an authorized Vercel identity run `vercel inspect <dpl> --logs`, or smoke-test with `E2E_BASE_URL=https://<host> VERCEL_AUTOMATION_BYPASS_SECRET=<secret> npx playwright test e2e/acceptance.spec.ts -g "1\.|8\."`. Also clear the project-level Output Directory override (`public`) in Vercel settings (`vercel.json` currently masks it).
-3. **E2 — real devices/browsers:** manual pass on a real GPU, an iPhone/Android, Safari and Firefox (viewer, render PNGs at 1920×1080, touch orbit/pan, autosave, backup/import). Record findings; fix what breaks.
-4. **E4 — deviations:** (toolbar done) optionally build the server-side LLM interpreter (see ADR-014) — only if the owner wants them.
-
-Do not start P1.01 (Supabase sync) or P1.03 (GLB import) while any of the above is undecided. **Exception — owner-approved 2026-10-09: P1.02 hosted generation may proceed; scope reduced to Tripo only by ADR-018 (Meshy, Hunyuan3D, HY 3D removed).** It does not close E1–E4. **P1.02 is implemented (mocked only); next for it is a real-account Tripo smoke test (E1).** Latest verified counts are under Verification.
+Handle release exceptions E1–E4 separately using the [deployment runbook](DEPLOYMENT.md). Live credential and protected-deployment checks, a physical-device/real-GPU pass, and the interpreter scope decision remain tracked above.

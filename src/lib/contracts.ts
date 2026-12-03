@@ -128,7 +128,7 @@ export type BuildingSpec = z.infer<typeof buildingSpecSchema>;
 
 export const artifactSchema = z.object({
   id,
-  kind: z.enum(["building-spec", "model-glb", "render-png"]),
+  kind: z.enum(["building-spec", "model-glb", "render-png", "reference-image"]),
   sourceNodeId: id,
   createdAt: isoDate,
   storageKey: z.string().min(1),
@@ -154,7 +154,7 @@ export const generationJobSchema = z.object({
 });
 export type GenerationJob = z.infer<typeof generationJobSchema>;
 
-export const designNodeTypeSchema = z.enum(["prompt", "generation", "model", "render", "variation"]);
+export const designNodeTypeSchema = z.enum(["prompt", "generation", "model", "render", "variation", "reference", "imported-model"]);
 export type DesignNodeType = z.infer<typeof designNodeTypeSchema>;
 
 export const designNodeSchema = z.object({

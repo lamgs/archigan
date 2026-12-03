@@ -41,8 +41,12 @@ export async function saveProject(project: SiftProjectV2) {
 }
 
 export async function deleteProject(id: string) {
-  const doomed = (await listProjects()).find((project) => project.id === id);
-  const assetKeys = doomed ? Object.values(doomed.artifacts).filter((artifact) => artifact.kind === "render-png").map((artifact) => artifact.storageKey) : [];
+  const projects = await listProjects();
+  const doomed = projects.find((project) => project.id === id);
+  const retainedKeys = new Set(projects.filter((project) => project.id !== id).flatMap((project) => Object.values(project.artifacts).map((artifact) => artifact.storageKey)));
+  const assetKeys = doomed ? Object.values(doomed.artifacts)
+    .filter((artifact) => artifact.kind !== "building-spec" && !retainedKeys.has(artifact.storageKey))
+    .map((artifact) => artifact.storageKey) : [];
   // Tombstone first: if the second write fails the project is still hidden rather than half-deleted.
   await update<string[]>(DELETED_KEY, (current) => [...new Set([...(Array.isArray(current) ? current : []), id])], store);
   await update<unknown[]>(PROJECTS_KEY, (current) => (Array.isArray(current) ? current.filter((item) => (item as { id?: unknown } | null)?.id !== id) : []), store);

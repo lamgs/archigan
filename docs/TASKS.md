@@ -1,6 +1,6 @@
 # Prioritized tasks and acceptance criteria
 
-Status legend: `[x]` complete, `[ ]` incomplete. P0 is required for the master-brief MVP; P1 begins only after the P0 acceptance gate. Task IDs remain stable across handoffs.
+Status legend: `[x]` complete, `[ ]` incomplete. P0 records the master-brief baseline. The S1–S4 stages in [Implementation Plan](IMPLEMENTATION_PLAN.md#product-sequence) order the requested P1 work. P0 exceptions continue to govern release claims. Task IDs remain stable across handoffs.
 
 ## Completed foundation
 
@@ -33,22 +33,30 @@ Status legend: `[x]` complete, `[ ]` incomplete. P0 is required for the master-b
 
 - [x] **P0 acceptance-gate review** completed 2026-10-09 — PASS with exceptions E1–E4 (see `STATUS.md`). The MVP is **not** declared complete: by owner decision (2026-10-09) exceptions E1–E4 remain outstanding.
 
-## P1 — Post-MVP capabilities
+## P1 — Architectural workspace capabilities
 
 - [ ] **P1.01 Supabase sync.** Add optional authenticated project/database and asset-storage sync without weakening local-first behavior.
 - [x] **P1.02 Hosted generation (owner-approved 2026-10-09, ADR-016; scope reduced to Tripo only by ADR-018).** One provider-neutral server interface (create / status / cancel / model download), a registry, and a provider picker (Local procedural / Tripo) showing configured/unverified state and approximate cost. Acceptance: Tripo has a mocked documented-contract test suite (create, statuses, errors, rate limit, timeout, host-allowlisted download); all paid requests stay fail-closed behind the access code and an explicit confirmation naming the provider; existing projects saved with any earlier provider (`meshy`, `hunyuan3d-*`, `tencent-*`) still open (as Local procedural); keys never reach the client; Tripo is reported **unverified** until a real-account smoke test is recorded. Does not close E1–E4. *Implemented 2026-10-08 with mocked contracts only; Meshy, Hunyuan3D (fal.ai) and HY 3D (Tencent) were built and then removed 2026-10-09 (ADR-018).*
-- [ ] **P1.03 GLB import.** Support tightly scoped user model/reference upload with validation and clear editing limits.
-- [ ] **P1.04 Advanced presentation.** Add richer materials, environments, side-by-side comparisons, and higher-quality rendering controls.
+- [x] **P1.03 Reference and GLB import (S1).** Validate image and GLB inputs and preserve source, metre scale and part identity where supplied. Show mesh editability limits. The original Blender study exports and reopens as a portable fixture.
+- [ ] **P1.04 Advanced presentation (after core study).** Add richer materials, environments, side-by-side comparisons, and higher-quality rendering controls.
 - [ ] **P1.05 Observability and deployment.** Add opt-in privacy-preserving diagnostics plus deployment, rollback, and provider-cost runbooks.
 
-## Explicitly deferred
+- [x] **P1.06 Reference-led board (S1).** Add the original oblique courtyard workflow with a large central model, grouped views, and contextual controls in the light workspace. Confirm desktop and phone navigation and complete local restore.
+- [ ] **P1.07 Derived views and bounded component editing (S2).** Add saved named cameras, an actual cut section, plan and aerial views tied to one revision, and stable part selection. Prove arbitrary-heading placement and a court void. A scoped edit updates all three views, preserves the parent and retains units on export.
+- [ ] **P1.08 Controlled architectural images (S3).** Add one image provider route with explicit geometry, style and edit mask inputs and attributable outputs. At a fixed camera, the strict edit path preserves the pixels outside the declared mask/feather region. Keep host costs guarded and label mock/live results.
+- [ ] **P1.09 Text/image-to-mesh routes (S4).** Keep Tripo as the initial hosted comparator and verify current contracts and a real-account smoke run before a live claim. Support text and image jobs as distinct capabilities and validate persisted recoverable assets with accurate labels.
+- [ ] **P1.10 Structured design and reconstruction adapter (S4).** Accept a versioned, validated ArchiGAN-compatible artifact after R2/R5 evidence and S2. Demonstrate component edits, revision-safe restore, observed versus inferred geometry, and export of the declared representation.
 
-Video, general image-generation/editing, in-product training/data collection, BIM/full CAD, structural analysis, Rhino/Revit/Grasshopper plugins, multiplayer, payments, and model marketplaces remain out of scope while any P0 item is open.
+## Deferred capabilities
 
-## Research track (separate from Sift product scope)
+Sync, advanced presentation and wider CAD/provider integration follow the core study. Video, general-purpose media tools, in-product training and corpus collection, construction BIM, structural analysis, multiplayer, payments and model marketplaces remain outside the selected scope.
+
+## Research track (isolated from Sift runtime)
 
 - [x] **R1 Restore actual ArchiGAN training.** The isolated 32³ voxel trainer completed CPU smoke verification. Retain it as the historical baseline.
-- [ ] **R2 Editable architecture benchmark.** Validate text and image generation and preservation during revisions. The nine-case holdout, including two plan inputs and three briefs with multiple valid layouts, and local inference runner are implemented in `training/editable/`. Stock checkpoint scores are pending.
-- [ ] **R3 Post-train an open-weight vision-language model.** Compare stock Qwen and Gemma against the same holdout, tune the selected model using separate architect-authored examples, and report the before/after scores.
+- [ ] **R2 Editable architecture benchmark.** Validate text and image generation and preservation during revisions. The nine-case holdout, including two plan inputs and three briefs with multiple valid layouts, and local inference runner are implemented in `training/editable/`. Stock checkpoint scores are pending. Add arbitrary-angle, oblique assembly, irregular footprint and paired steering comparisons.
+- [ ] **R3 Post-train an open-weight vision-language model.** Compare stock Qwen and Gemma against the same holdout, tune the selected model using separate architect-authored examples, and report before/after scores against the frozen selected checkpoint. Depends on stock R2 runs and scoped R4 training data.
 - [ ] **R4 Architectural precedent corpus.** Review candidate sources and asset rights, then annotate editable components for a versioned snapshot with project-level splits.
 
+- [ ] **R5 Benchmark image-to-3D reconstruction.** Compare hosted and open-weight image-to-mesh with structured reconstruction on single-image and observed multi-input cases. Score held-out geometry, metric scale where known, editability, and uncertainty.
+- [ ] **R6 Conditional native mesh post-training.** Run only after R5 identifies a repeatable architecture-specific failure and R4 provides appropriate rights-cleared geometry and views. Compare tuned geometry to the frozen checkpoint before judging texture.

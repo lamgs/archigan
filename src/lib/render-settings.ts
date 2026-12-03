@@ -17,7 +17,7 @@ export type RenderSettings = { preset: CameraPreset; mode: ViewMode; lighting: L
 
 export const DEFAULT_RENDER_SETTINGS: RenderSettings = { preset: "axonometric", mode: "shaded", lighting: "studio", background: "paper", resolution: "1600x900" };
 
-export const BACKGROUND_COLORS: Record<Exclude<Background, "transparent">, string> = { paper: "#d9d3c6", white: "#ffffff", charcoal: "#2b2a28" };
+export const BACKGROUND_COLORS: Record<Exclude<Background, "transparent">, string> = { paper: "#f3f6fd", white: "#ffffff", charcoal: "#2b2a28" };
 
 export type GpuLimits = { maxRenderbufferSize: number; maxViewportDims: [number, number]; deviceMemoryGb?: number };
 

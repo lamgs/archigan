@@ -16,11 +16,11 @@ import { deriveBuildingSpec, normalizeBriefText } from "./typologies";
 
 export type FlowGraph = { nodes: DesignNode[]; edges: DesignEdge[] };
 export type Brief = { prompt: string; refinement: string };
-export type NodeOutput = { kind: "prompt"; text: string } | { kind: "spec"; spec: BuildingSpec; brief: Brief };
+export type NodeOutput = { kind: "prompt"; text: string } | { kind: "spec"; spec: BuildingSpec; brief: Brief } | { kind: "import"; artifact: Artifact };
 /** `pending` is used by Render nodes whose image is missing or no longer matches the model/settings. */
 export type NodeResult = { status: "ready" | "stale" | "pending"; output: NodeOutput; message?: string } | { status: "blocked"; message: string };
 
-export const NODE_LABELS: Record<DesignNodeType, string> = { prompt: "Prompt", generation: "Generation", variation: "Variation", model: "Model", render: "Render" };
+export const NODE_LABELS: Record<DesignNodeType, string> = { prompt: "Prompt", generation: "Generation", variation: "Variation", model: "Model", render: "Render", reference: "Reference", "imported-model": "Imported model" };
 
 const text = (node: DesignNode) => (typeof node.params.text === "string" ? node.params.text : "");
 const nodeText = (node: DesignNode) => text(node).trim();
@@ -69,6 +69,13 @@ export function evaluateGraph(graph: FlowGraph, artifacts: Record<string, Artifa
     if (node.type === "prompt") {
       const value = nodeText(node);
       return value ? { status: "ready", output: { kind: "prompt", text: value } } : { status: "blocked", message: "Write a design brief." };
+    }
+    if (node.type === "reference" || node.type === "imported-model") {
+      const artifact = node.artifactId ? artifacts[node.artifactId] : undefined;
+      const expected = node.type === "reference" ? "reference-image" : "model-glb";
+      return artifact?.kind === expected
+        ? { status: "ready", output: { kind: "import", artifact } }
+        : { status: "blocked", message: "Import a file to use this node." };
     }
     const input = upstream(node);
     if (!input) return { status: "blocked", message: node.type === "generation" ? "Connect a prompt." : "Connect a model source." };

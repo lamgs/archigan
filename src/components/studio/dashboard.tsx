@@ -3,12 +3,14 @@
 import { useState } from "react";
 import type { SiftProjectV2 as SiftProject } from "@/lib/contracts";
 import { EXAMPLE_PROMPTS, projectBrief } from "@/lib/projects";
+import { COURTYARD_SAMPLE_ID } from "@/lib/courtyard-sample";
 import { FEATURED_SAMPLE_ID, SAMPLE_BLURBS } from "@/lib/samples";
 import { deriveBuildingSpec, describeSpec, detectTypology } from "@/lib/typologies";
 
 type Props = {
   projects: SiftProject[];
   samples: SiftProject[];
+  sampleLoading?: boolean;
   loading: boolean;
   notice: string;
   onNew: (example?: (typeof EXAMPLE_PROMPTS)[number]) => void;
@@ -21,7 +23,11 @@ type Props = {
 
 function summary(project: SiftProject) {
   const { prompt, refinement } = projectBrief(project);
-  if (!prompt) return "Empty — add a brief";
+  if (!prompt) {
+    const models = project.graph.nodes.filter((node) => node.type === "imported-model").length;
+    const references = project.graph.nodes.filter((node) => node.type === "reference").length;
+    return models || references ? `${models} GLB · ${references} ${references === 1 ? "image" : "images"}` : "Empty — add a brief";
+  }
   return `${describeSpec(deriveBuildingSpec(prompt, refinement)).levels} levels · ${detectTypology(`${prompt} ${refinement}`.toLowerCase())}`;
 }
 
@@ -68,7 +74,7 @@ function ProjectCard({ project, onOpen, onRename, onDelete }: { project: SiftPro
   );
 }
 
-export function Dashboard({ projects, samples, loading, notice, onNew, onOpen, onOpenSample, onImport, onRename, onDelete }: Props) {
+export function Dashboard({ projects, samples, sampleLoading, loading, notice, onNew, onOpen, onOpenSample, onImport, onRename, onDelete }: Props) {
   const first = !loading && projects.length === 0;
   const featured = samples.find((sample) => sample.id === FEATURED_SAMPLE_ID);
   return (
@@ -107,8 +113,10 @@ export function Dashboard({ projects, samples, loading, notice, onNew, onOpen, o
       <ul className="project-grid">
         {samples.map((sample) => (
           <li key={sample.id} className={`project-card${sample.id === FEATURED_SAMPLE_ID ? " project-card--featured" : ""}`}>
-            <button type="button" className="project-card__open" onClick={() => onOpenSample(sample)}>
-              <strong>{sample.name}</strong><small>{SAMPLE_BLURBS[sample.id] ?? summary(sample)}</small><small>Opens as an editable copy</small>
+            <button type="button" className="project-card__open" disabled={sampleLoading} onClick={() => onOpenSample(sample)}>
+              <strong>{sample.name}</strong>
+              <small>{sample.id === COURTYARD_SAMPLE_ID ? "Six oblique housing bars around an open courtyard · GLB and source views" : SAMPLE_BLURBS[sample.id] ?? summary(sample)}</small>
+              <small>{sample.id === COURTYARD_SAMPLE_ID ? "Opens as a local study with a viewable mesh" : "Opens as an editable copy"}</small>
             </button>
           </li>
         ))}

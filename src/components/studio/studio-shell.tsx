@@ -4,9 +4,11 @@ import { Background, BackgroundVariant, Controls, ReactFlow, ReactFlowProvider, 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { DesignEdge, DesignNode, DesignNodeType, GenerationJob as GenerationJobT, Provider, SiftProjectV2, ViewerSettings } from "@/lib/contracts";
-import { DEFAULT_VIEWER_SETTINGS } from "@/lib/viewer";
+import { DEFAULT_VIEWER_SETTINGS, type CameraPreset } from "@/lib/viewer";
 import { NODE_PORTS, validateConnection } from "@/lib/graph";
 import { copyFromSample, createBlankProject, EXAMPLE_PROMPTS, isBlankProject, NODE_ORDER, projectSignature, renameProject, validateProjectName } from "@/lib/projects";
+import { buildCourtyardSample, COURTYARD_SAMPLE_ID } from "@/lib/courtyard-sample";
+import { hasStudyContent, importedAsset, type ImportKind } from "@/lib/import-assets";
 import { sampleProjects } from "@/lib/samples";
 import { applyTaskUpdate, buildHostedArtifact, completeJob, failIfRetiredProvider, failJob, isActiveJob, isUnknownProviderError, isHostedJob, markRateLimited, newHostedJob, nextPollDelayMs, timeoutIfStale, userCancel } from "@/lib/hosted";
 import { isHostedProvider, isSupportedProvider, providerCost, providerLabel, providerSupportsCancel, type ProviderCatalog } from "@/lib/provider-meta";
@@ -14,7 +16,7 @@ import { cancelHostedTask, createHostedTask, downloadHostedModel, fetchHostedTas
 import { probeGpu, renderPng } from "@/lib/render-image";
 import { describeRender, parseRenderSettings, supportedResolutions, type GpuLimits, type RenderSettings } from "@/lib/render-settings";
 import { backupFilename, exportProjectJson, parseProjectJson } from "@/lib/backup";
-import { deleteProject, listProjects, loadAsset, probeStorage, saveAsset, saveProject } from "@/lib/storage";
+import { deleteAssets, deleteProject, listProjects, loadAsset, probeStorage, saveAsset, saveProject } from "@/lib/storage";
 import type { SpecEdit } from "@/lib/spec-edit";
 import { addConnectedNode, addNode, branchFrom, commitVariations, connectNodes, editNodeGeometry, evaluateGraph, nextNodeTypes, NODE_LABELS, previewSpec, recordRender, restoreVersion, runGeneration, versionsOf, type FlowGraph } from "@/lib/workflow";
 import { Dashboard } from "./dashboard";
@@ -24,6 +26,7 @@ import { removeEdge, removeNode } from "./graph-edit";
 import { RemovableEdge } from "./removable-edge";
 import { NodeGlyph, StudioNode, type StudioFlowNode } from "./studio-node";
 
+const samples = [...sampleProjects, buildCourtyardSample()];
 const nodeTypes = { studio: StudioNode };
 const edgeTypes = { removable: RemovableEdge };
 const ModelPreview = dynamic(() => import("./model-preview").then((module) => module.ModelPreview), {
@@ -45,7 +48,7 @@ function ZoomReadout() {
   return <span className="zoom-readout" aria-hidden="true">{Math.round(zoom * 100)}%</span>;
 }
 
-const PORT_COLORS: Record<string, string> = { prompt: "#5568c9", "building-spec": "#3956d5", "model-glb": "#347e72", "render-png": "#386b98" };
+const PORT_COLORS: Record<string, string> = { prompt: "#5568c9", "building-spec": "#3956d5", "model-glb": "#347e72", "render-png": "#386b98", "reference-image": "#3956d5" };
 
 function toFlowNodes(graph: FlowGraph): StudioFlowNode[] {
   return graph.nodes.map((node) => ({
@@ -63,6 +66,11 @@ const metaOf = (project: SiftProjectV2): Meta => ({ id: project.id, name: projec
 function Studio() {
   const flow = useReactFlow();
   const narrow = useNarrow();
+  const modelFile = useRef<HTMLInputElement>(null);
+  const referenceFile = useRef<HTMLInputElement>(null);
+  const importing = useRef(false);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<"dashboard" | "studio">("dashboard");
   const [saved, setSaved] = useState<SiftProjectV2[]>([]);
@@ -113,7 +121,8 @@ function Studio() {
   const signature = useMemo(() => projectSignature({ ...meta, graph }), [meta, graph]);
   const selectedId = nodes.find((node) => node.selected)?.id;
   const preview = useMemo(() => previewSpec(results, graph, selectedId), [results, graph, selectedId]);
-  const blank = graph.nodes.filter((node) => node.type === "prompt").every((node) => !String(node.params.text ?? "").trim());
+  const hasImports = Object.values(meta.artifacts).some((artifact) => artifact.metadata.origin === "import");
+  const blank = !hasStudyContent(graph) && !hasImports;
 
   const uid = useCallback((prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}-${(counter.current += 1)}`, []);
   // ---- Undo / redo of board edits (artifacts are append-only, so history only moves graph state and pointers) ----
@@ -150,7 +159,7 @@ function Studio() {
   const persist = async (base: Meta = meta, g: FlowGraph = graph) => {
     const named = validateProjectName(base.name);
     if (!named.ok) return setNotice(named.error);
-    if (g.nodes.filter((node) => node.type === "prompt").every((node) => !String(node.params.text ?? "").trim())) return setNotice("Add an architectural brief before saving.");
+    if (!hasStudyContent(g) && !Object.values(base.artifacts).some((artifact) => artifact.metadata.origin === "import")) return setNotice("Add a brief, reference or model before saving.");
     const viewport = flow.getViewport();
     // Record lineage: snapshot any variation whose follow-up text or parameter edits changed since its last snapshot.
     const committed = commitVariations({ ...g, artifacts: base.artifacts, jobs: base.jobs, revisions: base.revisions }, uid, new Date().toISOString());
@@ -179,7 +188,7 @@ function Studio() {
 
   // Autosave: persist shortly after any change so a refresh never loses work. The ref keeps the timer on the latest closure.
   const persistRef = useRef(persist);
-  useEffect(() => { persistRef.current = persist; openProjectId.current = meta.id; });
+  useEffect(() => { persistRef.current = persist; });
   const dirty = savedSig !== null && signature !== savedSig;
   useEffect(() => {
     if (view !== "studio" || blank || !dirty) return;
@@ -260,7 +269,7 @@ function Studio() {
     const url = URL.createObjectURL(blob);
     Object.assign(document.createElement("a"), { href: url, download: backupFilename(project) }).click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setNotice("Backup downloaded. Render images and hosted models are not included in backups.");
+    setNotice("Backup downloaded. Image and model files are stored separately.");
   };
 
   const importBackup = async (file: File) => {
@@ -398,6 +407,21 @@ function Studio() {
 
   const selectedNode = graph.nodes.find((node) => node.id === selectedId);
   const selectedResult = selectedId ? results[selectedId] : undefined;
+  const selectedImport = selectedResult?.status === "ready" && selectedResult.output.kind === "import" ? selectedResult.output.artifact : undefined;
+  const selectedMesh = selectedImport?.kind === "model-glb" ? selectedImport : undefined;
+  const firstMeshNode = graph.nodes.find((node) => node.type === "imported-model" && node.artifactId);
+  const meshArtifact = selectedMesh ?? (!preview && firstMeshNode?.artifactId ? meta.artifacts[firstMeshNode.artifactId] : undefined);
+  const meshKey = meshArtifact?.storageKey;
+  const [meshAsset, setMeshAsset] = useState<{ key: string; blob: Blob | null }>();
+  useEffect(() => {
+    if (!meshKey || viewerHidden) return;
+    let active = true;
+    void loadAsset(meshKey).catch(() => null).then((blob) => {
+      if (active) setMeshAsset({ key: meshKey, blob });
+    });
+    return () => { active = false; };
+  }, [meshKey, viewerHidden]);
+  const meshBlob = meshAsset?.key === meshKey ? meshAsset?.blob : undefined;
   const selectedSpec = selectedResult && selectedResult.status !== "blocked" && selectedResult.output.kind === "spec" ? selectedResult.output.spec : undefined;
 
   const selectedRenderArtifact = selectedNode?.type === "render" && selectedNode.artifactId ? meta.artifacts[selectedNode.artifactId] : undefined;
@@ -570,6 +594,70 @@ function Studio() {
     setNotice(`${NODE_LABELS[type]} node added. Drag from its ports to connect it.`);
   };
 
+  const importFile = async (kind: ImportKind, file: File) => {
+    if (importing.current) return;
+    const projectId = meta.id;
+    const id = uid("import");
+    const box = wrap.current?.getBoundingClientRect();
+    const center = box ? flow.screenToFlowPosition({ x: box.left + box.width / 2, y: box.top + box.height / 2 }) : { x: 300, y: 200 };
+    importing.current = true;
+    setImportBusy(true);
+    setImportError(null);
+    let written = false;
+    let attached = false;
+    try {
+      const { inspectImport } = await import("@/lib/inspect-import");
+      const metadata = await inspectImport(kind, file);
+      if (openProjectId.current !== projectId) return;
+      const blob = file.slice(0, file.size, "mimeType" in metadata ? metadata.mimeType : "model/gltf-binary");
+      await saveAsset(id, blob);
+      written = true;
+      if (openProjectId.current !== projectId) return;
+
+      const current = graphRef.current;
+      const complementary = kind === "model-glb" ? "reference" : "imported-model";
+      const anchor = current.nodes.find((node) => node.id === selectedId && node.type === complementary)
+        ?? current.nodes.filter((node) => node.type === complementary).at(-1);
+      const stripStarter = !hasStudyContent(current) && current.nodes.length === 4 && current.edges.length === 3
+        && current.nodes.every((node) => node.id === projectId + "-" + node.type);
+      const base = stripStarter ? { nodes: [], edges: [] } : current;
+      const position = anchor
+        ? { x: anchor.position.x + (kind === "model-glb" ? 315 : -315), y: anchor.position.y + (kind === "model-glb" ? -55 : 70) }
+        : { x: center.x - (kind === "model-glb" ? 255 : 126), y: center.y - 125 };
+      const entry = importedAsset({ id, kind, filename: file.name.slice(0, 240), now: new Date().toISOString(), metadata, position });
+      let nextGraph = { ...base, nodes: [...base.nodes, entry.node] };
+      if (anchor) {
+        const source = kind === "model-glb" ? anchor.id : id;
+        const target = kind === "model-glb" ? id : anchor.id;
+        const result = connectNodes(nextGraph, { source, sourceHandle: "image", target, targetHandle: "reference" }, uid("edge"));
+        if (result.ok) nextGraph = result.graph;
+      }
+      record();
+      applyGraph(nextGraph);
+      setMeta((previous) => ({ ...previous, artifacts: { ...previous.artifacts, [id]: entry.artifact } }));
+      attached = true;
+      setNotice(`Imported ${file.name} into this study.`);
+    } catch (error) {
+      if (openProjectId.current === projectId) setImportError(error instanceof Error ? error.message : "The file could not be imported.");
+    } finally {
+      if (written && !attached) await deleteAssets([id]).catch(() => {});
+      setImportBusy(false);
+      importing.current = false;
+    }
+  };
+
+  const inspectMesh = (id: string, preset: CameraPreset) => {
+    setNodes((current) => current.map((node) => ({ ...node, selected: node.id === id })));
+    setMeta((current) => ({ ...current, settings: { ...current.settings, viewer: { ...(current.settings.viewer ?? DEFAULT_VIEWER_SETTINGS), preset } } }));
+    setViewerHidden(false);
+    setInspectorCollapsed(true);
+  };
+
+  const setReferenceRole = (id: string, role: string) => {
+    record();
+    setNodes((current) => current.map((node) => node.id === id ? { ...node, data: { ...node.data, params: { ...node.data.params, role } } } : node));
+  };
+
   const onConnect = (connection: Connection) => {
     const result = connectNodes(graph, connection, uid("edge"));
     if (!result.ok) return setNotice(result.message);
@@ -605,8 +693,14 @@ function Studio() {
     const busy = (node.data.type === "generation" && Object.values(meta.jobs).some((job) => job.nodeId === node.id && isHostedJob(job) && isActiveJob(job))) || (node.data.type === "render" && rendering && node.id === selectedId);
     const output = result && result.status !== "blocked" ? result.output : undefined;
     const thumbnailSpec = output?.kind === "spec" && node.data.type !== "render" ? output.spec : undefined;
-    const renderArtifact = node.data.type === "render" && status === "ready" && node.data.artifactId ? meta.artifacts[node.data.artifactId] : undefined;
-    return { ...node, data: { ...node.data, status, message, busy, summary: renderSummary, thumbnailSpec, thumbnailAsset: renderArtifact?.storageKey, nextTypes: nextNodeTypes(node.data.type), onText: setParam, onAdd: add, onRun: run, onBranch: branch, onCommit: () => { if (!blank) void persist(); } } };
+    const imported = output?.kind === "import" ? output.artifact : undefined;
+    const previewId = node.data.params.previewArtifactId;
+    const image = node.data.type === "reference" ? imported
+      : node.data.type === "imported-model" && typeof previewId === "string" ? meta.artifacts[previewId]
+      : node.data.type === "render" && status === "ready" && node.data.artifactId ? meta.artifacts[node.data.artifactId] : undefined;
+    const cardSummary = imported?.kind === "model-glb" ? "GLB mesh · View and export"
+      : imported?.kind === "reference-image" ? String(node.data.params.role ?? "Design evidence") : renderSummary;
+    return { ...node, data: { ...node.data, status, message, busy, summary: cardSummary, thumbnailSpec, thumbnailAsset: image?.storageKey, onInspectMesh: imported?.kind === "model-glb" ? inspectMesh : undefined, nextTypes: imported ? [] : nextNodeTypes(node.data.type), onText: setParam, onAdd: add, onRun: run, onBranch: branch, onCommit: () => { if (!blank) void persist(); } } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [nodes, results, graph, meta, rendering, selectedId]);
 
@@ -619,11 +713,13 @@ function Studio() {
 
   const loadNow = (project: SiftProjectV2, fit = false) => {
     const copy = structuredClone(project);
+    openProjectId.current = copy.id;
+    setImportError(null);
     setMeta(metaOf(copy));
     setNodes(toFlowNodes(copy.graph));
     setEdges(toFlowEdges(copy.graph));
     setFitOnOpen(fit);
-    setViewerHidden(false);
+    setViewerHidden(project.graph.nodes.some((node) => node.type === "imported-model"));
     setInspectorCollapsed(false);
     resetHistory();
     setNotice(isBlankProject(copy) ? "Describe a building to begin." : `${copy.name} loaded.`);
@@ -638,6 +734,7 @@ function Studio() {
 
   const goToDashboard = async () => {
     await flushIfDirty();
+    openProjectId.current = "";
     setView("dashboard");
   };
 
@@ -651,7 +748,37 @@ function Studio() {
     setNodes((current) => current.map((node) => (node.data.type === "prompt" ? { ...node, data: { ...node.data, params: { text: example.prompt } } } : node.data.type === "variation" ? { ...node, data: { ...node.data, params: { text: example.refinement } } } : node)));
     setNotice("Example brief loaded — press Run on the Generation node.");
   };
-  const openSample = (sample: SiftProjectV2) => void load(copyFromSample(sample, newId(), new Date().toISOString(), names()), true);
+  const openSample = async (sample: SiftProjectV2) => {
+    if (importing.current) return;
+    const project = copyFromSample(sample, newId(), new Date().toISOString(), names());
+    if (sample.id !== COURTYARD_SAMPLE_ID) return load(project, true);
+    importing.current = true;
+    setImportBusy(true);
+    const keys: string[] = [];
+    let saved = false;
+    try {
+      setNotice("Opening the courtyard study…");
+      const assets = await Promise.all(Object.values(project.artifacts).map(async (artifact) => {
+        const response = await fetch(`/studies/${artifact.metadata.filename}`);
+        if (!response.ok) throw new Error("A bundled study file could not be loaded.");
+        return { artifact, blob: await response.blob() };
+      }));
+      for (const { artifact, blob } of assets) {
+        artifact.storageKey = `${project.id}/${artifact.id}`;
+        await saveAsset(artifact.storageKey, blob);
+        keys.push(artifact.storageKey);
+      }
+      setSaved(await saveProject(project));
+      saved = true;
+      await load(project, true);
+    } catch {
+      if (!saved) await deleteAssets(keys).catch(() => {});
+      setNotice("Could not open the courtyard study. Check that the study files and browser storage are available.");
+    } finally {
+      importing.current = false;
+      setImportBusy(false);
+    }
+  };
 
   const renameSaved = async (target: SiftProjectV2, name: string) => {
     const result = renameProject(target, name, new Date().toISOString());
@@ -694,8 +821,11 @@ function Studio() {
   const viewerSettings: ViewerSettings = meta.settings.viewer ?? DEFAULT_VIEWER_SETTINGS;
 
   const studio = view === "studio";
-  const hasPreview = Boolean(preview || hostedBlob);
+  const hasPreview = Boolean(meshArtifact || preview || hostedBlob);
   const fitOptions = narrow ? FIT_NARROW : !viewerHidden || selectedNode ? FIT_DOCKED : FIT_DESKTOP;
+  const initialFitOptions = narrow && firstMeshNode && !preview
+    ? { ...fitOptions, nodes: [{ id: firstMeshNode.id }], maxZoom: 0.85 }
+    : fitOptions;
   return (
     <main className={`studio-shell${studio ? " studio-shell--studio" : ""}`}>
       {studio ? (
@@ -727,7 +857,7 @@ function Studio() {
         </div>
       )}
       {!studio ? (
-        <Dashboard projects={saved} samples={sampleProjects} loading={loadingProjects} notice={notice} onNew={startNew} onOpen={load} onOpenSample={openSample} onImport={(file) => void importBackup(file)} onRename={renameSaved} onDelete={deleteSaved} />
+        <Dashboard projects={saved} samples={samples} sampleLoading={importBusy} loading={loadingProjects} notice={notice} onNew={startNew} onOpen={load} onOpenSample={(sample) => void openSample(sample)} onImport={(file) => void importBackup(file)} onRename={renameSaved} onDelete={deleteSaved} />
       ) : (
         <section className="workspace" id="workspace">
           <section className="canvas-panel" aria-label="Generation workflow">
@@ -738,6 +868,12 @@ function Studio() {
                   <NodeGlyph type={type} /><span className="tool__tip" aria-hidden="true">{NODE_LABELS[type]}</span>
                 </button>
               ))}
+              <button type="button" className="tool" aria-label="Import reference image" disabled={importBusy} onClick={() => referenceFile.current?.click()}>
+                <NodeGlyph type="reference" /><span className="tool__tip" aria-hidden="true">Import reference image</span>
+              </button>
+              <button type="button" className="tool" aria-label="Import GLB model" disabled={importBusy} onClick={() => modelFile.current?.click()}>
+                <NodeGlyph type="imported-model" /><span className="tool__tip" aria-hidden="true">Import GLB model</span>
+              </button>
               <span className="add-toolbar__rule" aria-hidden="true" />
               <button type="button" className="tool" aria-label="Undo" disabled={!historyState.canUndo} onClick={undo}>
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 3L3 6l3 3M3 6h6a4 4 0 0 1 0 8H7" /></svg>
@@ -752,8 +888,11 @@ function Studio() {
                 <span className="tool__tip" aria-hidden="true">{viewerHidden ? "Show 3D preview" : "Hide 3D preview"}</span>
               </button>}
             </div>
+            <input type="file" ref={referenceFile} aria-label="Reference image file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importFile("reference-image", file); }} />
+            <input type="file" ref={modelFile} aria-label="GLB model file" accept=".glb,model/gltf-binary" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importFile("model-glb", file); }} />
+            {importError && <p className="canvas-import-error" role="alert">{importError} <button type="button" aria-label="Dismiss import error" onClick={() => setImportError(null)}>×</button></p>}
             <div className="flow-wrap" ref={wrap} tabIndex={-1}>
-              <ReactFlow key={meta.id} nodes={displayNodes} edges={flowEdges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onNodeClick={() => setInspectorCollapsed(false)} deleteKeyCode={["Backspace", "Delete"]} onBeforeDelete={async (deletion) => { record(); return deletion; }} onNodeDragStart={() => record()} isValidConnection={isValid} onConnectEnd={(_, state) => { if (state.toNode && !state.isValid) setNotice("Those ports are not compatible, or the connection would create a cycle."); }} nodeTypes={nodeTypes} edgeTypes={edgeTypes} defaultViewport={meta.viewport} onMoveEnd={(_, viewport) => setMeta((current) => ({ ...current, viewport }))} minZoom={narrow ? 0.2 : 0.3} maxZoom={1.5} fitView={fitOnOpen} fitViewOptions={fitOptions} attributionPosition="bottom-right">
+              <ReactFlow key={meta.id} nodes={displayNodes} edges={flowEdges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onNodeClick={() => setInspectorCollapsed(false)} deleteKeyCode={["Backspace", "Delete"]} onBeforeDelete={async (deletion) => { record(); return deletion; }} onNodeDragStart={() => record()} isValidConnection={isValid} onConnectEnd={(_, state) => { if (state.toNode && !state.isValid) setNotice("Those ports are not compatible, or the connection would create a cycle."); }} nodeTypes={nodeTypes} edgeTypes={edgeTypes} defaultViewport={meta.viewport} onMoveEnd={(_, viewport) => setMeta((current) => ({ ...current, viewport }))} minZoom={narrow ? 0.2 : 0.3} maxZoom={1.5} fitView={fitOnOpen} fitViewOptions={initialFitOptions} attributionPosition="bottom-right">
                 <Background variant={BackgroundVariant.Dots} gap={20} size={1.5} color="#a5b2ce" />
                 <Controls showInteractive={false} orientation="horizontal" position="bottom-left" fitViewOptions={fitOptions}><ZoomReadout /></Controls>
               </ReactFlow>
@@ -769,12 +908,22 @@ function Studio() {
 
           <div className="side">
             {!viewerHidden && (hasPreview ? (
-              <ModelPreview spec={hostedBlob ? undefined : preview?.spec} hosted={hostedBlob ? { blob: hostedBlob, label: `${providerLabel(hostedArtifact?.metadata.origin as string ?? provider, catalog ?? undefined)} GLB` } : undefined} provider={provider} stale={!hostedBlob && Boolean(preview?.stale)} settings={viewerSettings} onSettings={(viewer) => setMeta((current) => ({ ...current, settings: { ...current.settings, viewer } }))} />
+              meshArtifact && !meshBlob
+                ? <aside className="preview-panel preview-panel--loading" aria-label="3D study preview"><p>{meshBlob === null ? "This GLB is missing from this browser. Import the source file again." : "Loading local GLB…"}</p></aside>
+                : <ModelPreview
+                  spec={meshBlob || hostedBlob ? undefined : preview?.spec}
+                  hosted={meshBlob ? { blob: meshBlob, label: "Imported GLB mesh", local: true, filename: String(meshArtifact?.metadata.filename ?? "sift-imported-model.glb") }
+                    : hostedBlob ? { blob: hostedBlob, label: `${providerLabel(hostedArtifact?.metadata.origin as string ?? provider, catalog ?? undefined)} GLB` } : undefined}
+                  provider={provider} stale={!meshBlob && !hostedBlob && Boolean(preview?.stale)} settings={viewerSettings}
+                  onSettings={(viewer) => setMeta((current) => ({ ...current, settings: { ...current.settings, viewer } }))}
+                />
             ) : (
               <aside className="preview-panel preview-panel--loading" aria-label="3D study preview"><p>No model yet. Write a brief, connect it to a Generation node, and press Run.</p></aside>
             ))}
             {selectedNode && <Inspector
               node={selectedNode}
+              imported={selectedImport}
+              onReferenceRole={(role) => setReferenceRole(selectedNode.id, role)}
               spec={selectedSpec}
               blockedMessage={selectedResult?.status === "blocked" ? selectedResult.message : undefined}
               provider={provider}

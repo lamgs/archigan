@@ -1,6 +1,6 @@
 import type { DesignEdge, DesignNode, DesignNodeType } from "./contracts";
 
-export type PortKind = "prompt" | "building-spec" | "model-glb" | "render-png";
+export type PortKind = "prompt" | "building-spec" | "model-glb" | "render-png" | "reference-image";
 export type PortDef = { id: string; kind: PortKind };
 export type NodePorts = { inputs: PortDef[]; outputs: PortDef[] };
 
@@ -9,6 +9,8 @@ export const NODE_PORTS: Record<DesignNodeType, NodePorts> = {
   generation: { inputs: [{ id: "prompt", kind: "prompt" }], outputs: [{ id: "spec", kind: "building-spec" }] },
   variation: { inputs: [{ id: "spec", kind: "building-spec" }], outputs: [{ id: "spec", kind: "building-spec" }] },
   model: { inputs: [{ id: "spec", kind: "building-spec" }], outputs: [{ id: "glb", kind: "model-glb" }] },
+  reference: { inputs: [], outputs: [{ id: "image", kind: "reference-image" }] },
+  "imported-model": { inputs: [{ id: "reference", kind: "reference-image" }], outputs: [] },
   render: { inputs: [{ id: "model", kind: "building-spec" }], outputs: [{ id: "image", kind: "render-png" }] },
 };
 

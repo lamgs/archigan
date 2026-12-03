@@ -1,7 +1,9 @@
 # ArchiGAN training
 
-The active research track evaluates open-weight vision-language checkpoints
-for editable architecture. Start with the [editable benchmark](editable/README.md).
+ArchiGAN evaluates and adapts models for architectural design from text and
+3D reconstruction from images and drawings. Sift consumes compatible outputs
+through a documented boundary. Start with the [editable benchmark](editable/README.md)
+and the [research sequence](../docs/IMPLEMENTATION_PLAN.md#research-in-parallel).
 The voxel trainer below is the historical baseline.
 
 This directory restores a supported, real training path for the repository's

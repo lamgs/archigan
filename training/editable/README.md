@@ -16,6 +16,11 @@ node --test training/editable/benchmark.test.mts
 node training/editable/benchmark.mts prepare training/runs/editable-benchmark
 ```
 
+The executable suite is the R2 structured baseline. The planned R5 reconstruction
+suite adds observed photographs and calibrated multi-input cases, scores withheld
+evidence, and can compare native meshes with structured geometry. See the
+[research sequence](../../docs/IMPLEMENTATION_PLAN.md#research-in-parallel).
+
 The nine authored cases cover civic courtyards, a repeated market hall,
 branching pavilions, three revisions, and two reference plans. Three cases
 accept multiple layouts that satisfy geometric constraints. The prompt bundle

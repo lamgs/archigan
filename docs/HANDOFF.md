@@ -2,6 +2,41 @@
 
 Append newest entries first. Keep facts in `STATUS.md`; use this log for what changed and what the next agent should do.
 
+## 2026-12-03 — Codex — S1 reference-led courtyard
+
+- Exported the original Blender courtyard as a self-contained Y-up GLB. The six named housing bars and 14 m tier offset survived the export. Bundled views come from the same Blender scene.
+- Added local image and GLB import, typed reference connections, source roles, an imported-mesh inspector, saved camera presets and original-byte GLB export. The sample writes its files into browser storage so its model and images reload together.
+- Passed 261 Vitest tests, lint, production build and 36 Chromium Playwright tests, including desktop and phone courtyard layouts, file rejection, IndexedDB restore and byte-for-byte GLB export. The fixture passed Khronos validation with zero errors or warnings. Existing projects continue through the current migrations. Older builds need a roll-forward to open new artifact types. See ADR-026.
+- Start S2 with stable component identity and a scoped move or rotation. Validate plan, cut section and aerial from that child revision. Imported meshes and bundled source images establish the S1 viewer and reference workflow.
+
+## 2026-12-03 — Codex — aligned Sift and ArchiGAN plans
+
+- Made the PRD capability map authoritative and aligned implementation stages, task IDs, architecture, design guidance and research docs. The order is the local reference-led board, derived views and scoped edits, controlled image generation, then integrated mesh and structured generation routes.
+- Kept the original courtyard fixture and the built Interlace as distinct studies. The R2 stock structured comparison and R5 reconstruction baseline precede target selection for post-training. Corpus rights, held-out evidence and provider verification have separate gates.
+- All eight editable research tests passed, along with whitespace, 69 local documentation links and 11 cross-plan task references. A standalone Three.js probe confirmed a concave profile with a courtyard void at a 37° heading. Section generation, the GLB round-trip, stock model inference and live provider quality remain open. No application code changed during plan alignment.
+- Start S1 at P1.03/P1.06 by exporting the existing Blender file with named parts, then verify metre scale and axis conversion before wiring import, the reference-led board and local restore. Stage R2 checkpoints separately when compute is available.
+
+## 2026-12-03 — Codex — xFigura workflow and build plan
+
+- Reviewed xFigura's public canvas, image and 3D workflows, Rhino capture and segmentation, Revit import, and the published Visione/Astra tower example. The demo-board link required sign-in, so the review does not establish live repeatability or export fidelity.
+- Recorded the Sift implementation sequence, ArchiGAN baselines and tuning gates, and distinct design and reconstruction measures in `XFIGURA_BUILD_PLAN.md`.
+- Next: turn the original oblique courtyard into a reference-led Sift board with one approved model and three real derived views. Run the stock ArchiGAN benchmark in parallel when its checkpoints and GPU are available.
+- Checks: documentation links and whitespace checked. No application code changes for this task.
+
+## 2026-12-03 — Codex — non-orthogonal modeling comparison
+
+- Compared Rhino/Grasshopper, Blender, Manifold WASM, CadQuery and IFC workflows. Found Harth's published Interlace visual reconstruction and the CC BY 4.0 GNI IFC collection as distinct references.
+- Built an original standalone Blender courtyard with six editable bar assemblies at 0°, 60°, and 120°. The native file and rendered view are under ignored `test-results/evidence/`. This is a geometry demonstration rather than a measured Interlace reconstruction.
+- Verified that the saved file reopens and moving one bar translates its facade geometry as a group. Checked repository whitespace.
+- Next: test the same plan-based courtyard primitive in the candidate Sift geometry kernel and compare it with Rhino/Grasshopper. Include an arbitrary angle and an irregular footprint as separate benchmark cases. No app changes in this comparison.
+
+## 2026-12-03 — Codex — Interlace reconstruction research
+
+- Indexed the published site plan, superlevel plans, sections, stacking diagrams, engineering fact sheet, and built and concept views in `INTERLACE_RECONSTRUCTION.md`. Recorded a nominal 70.1 × 16.5 m bar, the distinctions between plan, section and height datums, and the gap in public exterior elevations. Exact bar transforms remain to be traced.
+- Matched the live 3D background and new Paper renders to the light canvas and softened the ground plate. Removed overlapping viewport labels in local mode. Existing saved PNGs retain their original pixels.
+- Checks passed: 261 Vitest tests, lint, production build, all 33 Chromium Playwright tests, and whitespace check. Reviewed the current study screenshot.
+- Next: register a source plan to the section and trace a single court with its supported span. Use that prototype to compare actual plan, section and aerial outputs in a larger central model card.
+
 ## 2026-12-02 — Codex — Interlace Study and editable stacked bars
 
 - Featured Interlace Study on the dashboard. The original concept uses seven cross-stacked bars over two open courts and ships with two branches and an automatically generated PNG.
